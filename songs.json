@@ -1,0 +1,150 @@
+[
+  {
+    "id": "wasurerarenaino-bass",
+    "inst": "bass",
+    "title": "忘れられないの（ベース練習用アレンジ）",
+    "artist": "サカナクション",
+    "bpm": 86,
+    "offset": 0,
+    "beats": 4,
+    "div": 4,
+    "about": "公開されているコード譜の進行をもとに Claude が作った練習用アレンジです。原曲のベースラインそのものではありません。イントロ・Aメロ・間奏・サビのあとの押さえる場所は、叔母さんの演奏動画（2026-12-15）で左手がいた場所に合わせています（1回目の D＝A弦5・C#m7＝E弦9・F#m＝E弦2・B＝A弦2、2回目の D＝E弦10・C#m7＝E弦9、F#m→Fm7→Em7→D#m7-5＝A弦9→8→7→6）。リズムと細かい音は動画からは分からなかったので練習用のままです。構成と小節数も推定です。前半は4分音符→8分音符で根音を覚え、間奏とサビのあとでオクターブ・ゴーストノート・ハンマリング・プリングを練習します。ベースソロ（スラップ入り）は、原曲のベースソロが「高いところのメロディ」と「低いところのスラップ」を組み合わせたものだという解説（RAG Music ベース入門）をもとに、Claude が同じコード進行で作った練習用のソロです。原曲のソロの音や、曲の中の位置とは違います。前半4小節は低いところでスラップ（T＝親指で叩く・P＝人差し指で引っぱる）、後半4小節は指弾きに戻して高いところのメロディから下りてサビへつなぎます。",
+    "patterns": {
+      "intro": {
+        "ch": "D | C#m7 | F#m | B | D | C#m7 | F#m Fm7 | Em7 D#m7-5",
+        "seq": "A5 - - - A5 - - - A5 - - - A5 - - - | E9 - - - E9 - - - E9 - - - E9 - - - | E2 - - - E2 - - - E2 - - - E2 - - - | A2 - - - A2 - - - A2 - - - A2 - - - | E10 - - - E10 - - - E10 - - - E10 - - - | E9 - - - E9 - - - E9 - - - E9 - - - | A9 - - - A9 - - - A8 - - - A8 - - - | A7 - - - A7 - - - A6 - - - A6 - - -"
+      },
+      "amelo": {
+        "ch": "D | C#m7 | F#m | B | D | C#m7 | F#m Fm7 | Em7 D#m7-5",
+        "seq": "A5 - A5 - A5 - A5 - A5 - A5 - A5 - A5 - | E9 - E9 - E9 - E9 - E9 - E9 - E9 - E9 - | E2 - E2 - E2 - E2 - E2 - E2 - E2 - E2 - | A2 - A2 - A2 - A2 - A2 - A2 - A2 - . - | E10 - E10 - E10 - E10 - E10 - E10 - E10 - E10 - | E9 - E9 - E9 - E9 - E9 - E9 - E9 - E9 - | A9 - A9 - A9 - A9 - A8 - A8 - A8 - A8 - | A7 - A7 - A7 - A7 - A6 - A6 - A6 - . -"
+      },
+      "oct": {
+        "ch": "D | C#m7 | F#m | B | D | C#m7 | F#m Fm7 | Em7 D#m7-5",
+        "seq": "A5 - G7 - A5 - G7 - A5 - G7 - A5 - G7 - | E9 - D11 - E9 - D11 - E9 - D11 - E9 - D11 - | E2 - D4 - E2 - D4 - E2 - D4 - E2 - D4 - | A2 - G4 - A2 - G4 - A2 - G4 - A2 - G4 - | E10 - D12 - E10 - D12 - E10 - D12 - E10 - D12 - | E9 - D11 - E9 - D11 - E9 - D11 - E9 - D11 - | A9 - G11 - A9 - G11 - A8 - G10 - A8 - G10 - | A7 - G9 - A7 - G9 - A6 - G8 - A6 - G8 -"
+      },
+      "sabi": {
+        "ch": "D | E | A | F#m | D | E | A | F#m | D | E | A | Cdim | Bm7 | E",
+        "seq": "A5 - A5 - A5 - A5 - A5 - A5 - A5 - A5 - | s7 - A7 - A7 - A7 - A7 - A7 - A7 - A7 - | E5 - E5 - E5 - E5 - E5 - E5 - E5 - D7 - | E2 - E2 - E2 - E2 - E2 - D4 - E2 - D4 - | A5 - A5 - A5 - A5 - A5 - A5 - A5 - A5 - | s7 - A7 - A7 - A7 - A7 - A7 - A7 - A7 - | E5 - E5 - E5 - E5 - E5 - E5 - E5 - D7 - | E2 - E2 - E2 - E2 - E2 - D4 - E2 - . - | A5 - A5 - A5 - A5 - A5 - A5 - A5 - A5 - | s7 - A7 - A7 - A7 - A7 - A7 - A7 - A7 - | E5 - E5 - E5 - E5 - E5 - E5 - E5 - E5 - | A3 - A3 - A3 - A3 - A3 - A3 - A3 - A3 - | A2 - A2 - A2 - A2 - A2 - A2 - A2 - A2 - | E0 - E0 - E0 - E0 - E0 - E0 - /A7 - - -"
+      },
+      "post": {
+        "ch": "D | C#m7 | F#m | B | D | C#m7 | F#m Fm7 | Em7 D#m7-5",
+        "seq": "A5 - G7 Ax A5 - G7 - A5 - G7 Ax A5 - G7 - | E9 - D11 Ex E9 - D11 - E9 - D11 Ex E9 - D11 - | E2 - D4 Ex E2 - D4 - E2 - D4 Ex E2 - D4 - | A2 - G4 - A2 - G4 - A2 - G4 - A2 - h4 - | E10 - D12 Ex E10 - D12 - E10 - D12 Ex E10 - D12 - | E9 - D11 Ex E9 - D11 - E9 - D11 Ex E9 - D11 - | A9 - G11 Ax A9 - G11 - A8 - G10 Ax A8 - G10 - | A7 - G9 Ax A7 - G9 - A6 - G8 Ax A6 - G8 p6"
+      },
+      "end": {
+        "ch": "D",
+        "seq": "A5 - - - - - - - - - - - - - - -"
+      },
+      "solo": {
+        "ch": "D | C#m7 | F#m | B | D | C#m7 | F#m Fm7 | Em7 D#m7-5",
+        "seq": "A5:T - G7:P - Ax:T A5:T G7:P - A5:T - G7:P - Ax:T A5:T G7:P - | E9:T - D11:P - Ex:T E9:T D11:P - E9:T - D11:P - Ex:T E9:T D11:P - | E2:T - D4:P - Ex:T E2:T D4:P - E2:T - D4:P - Ex:T E2:T D4:P - | A2:T - G4:P - Ax:T A2:T G4:P - A2:T Ax:T G4:P - . - - - | E10 - - - D12 - G11 - G14 - - - G11 - D12 - | E9 - - - D11 - G9 - G13 - G11 - G9 - D11 - | A9 - D11 - G11 - D11 - A8 - D10 - G10 - D10 - | A7 - D9 - G9 - D9 - A6 - D7 - G8 - - -"
+      }
+    },
+    "sections": [
+      {
+        "name": "イントロ",
+        "pattern": "intro",
+        "bars": 8
+      },
+      {
+        "name": "Aメロ",
+        "pattern": "amelo",
+        "bars": 16
+      },
+      {
+        "name": "間奏（オクターブ）",
+        "pattern": "oct",
+        "bars": 8
+      },
+      {
+        "name": "Aメロ 2回目",
+        "pattern": "amelo",
+        "bars": 16
+      },
+      {
+        "name": "サビ",
+        "pattern": "sabi",
+        "bars": 14
+      },
+      {
+        "name": "サビのあと",
+        "pattern": "post",
+        "bars": 8
+      },
+      {
+        "name": "ベースソロ（スラップ入り）",
+        "pattern": "solo",
+        "bars": 8
+      },
+      {
+        "name": "サビ 2回目",
+        "pattern": "sabi",
+        "bars": 14
+      },
+      {
+        "name": "おわり",
+        "pattern": "end",
+        "bars": 1
+      }
+    ]
+  },
+  {
+    "id": "slap-basics-bass",
+    "inst": "bass",
+    "title": "スラップ基礎（練習用オリジナル）",
+    "artist": "練習曲",
+    "bpm": 72,
+    "offset": 0,
+    "beats": 4,
+    "div": 4,
+    "about": "スラップの動きを覚えるための、Claude が作った短い練習曲です。①②は親指（サム）だけ、③は親指と人差し指（プル）でオクターブ、④は『忘れられないの』のサビと同じコードの順番（D・E・A・F#m）でスラップします。右手アップか「右手を横から」の視点で、手首のひねりと弦が持ち上がる様子を見てください。速さは 0.5〜0.7倍から。",
+    "patterns": {
+      "t4": {
+        "ch": "E | E | A | A",
+        "seq": "E0:T - - - E0:T - - - E0:T - - - E0:T - - - | E0:T - - - E0:T - - - E0:T - - - E0:T - - - | A0:T - - - A0:T - - - A0:T - - - A0:T - - - | A0:T - - - A0:T - - - A0:T - - - A0:T - - -"
+      },
+      "t8": {
+        "ch": "E | E | A | A",
+        "seq": "E0:T - E0:T - E0:T - E0:T - E0:T - E0:T - E0:T - E0:T - | E0:T - E0:T - E0:T - E0:T - E0:T - E0:T - E0:T - E0:T - | A0:T - A0:T - A0:T - A0:T - A0:T - A0:T - A0:T - A0:T - | A0:T - A0:T - A0:T - A0:T - A0:T - A0:T - A0:T - A0:T -"
+      },
+      "oct": {
+        "ch": "E | E | A | A",
+        "seq": "E0:T - D2:P - E0:T - D2:P - E0:T - D2:P - E0:T - D2:P - | E0:T - D2:P - E0:T - D2:P - E0:T - D2:P - E0:T - D2:P - | A0:T - G2:P - A0:T - G2:P - A0:T - G2:P - A0:T - G2:P - | A0:T - G2:P - A0:T - G2:P - A0:T - G2:P - A0:T - G2:P -"
+      },
+      "groove": {
+        "ch": "D | E | A | F#m",
+        "seq": "A5:T - G7:P - . A5:T G7:P - A5:T - G7:P - . A5:T G7:P - | A7:T - G9:P - . A7:T G9:P - A7:T - G9:P - . A7:T G9:P - | E5:T - D7:P - . E5:T D7:P - E5:T - D7:P - . E5:T D7:P - | E2:T - D4:P - . E2:T D4:P - E2:T - D4:P - . E2:T D4:P -"
+      },
+      "end": {
+        "ch": "D",
+        "seq": "A5:T - - - - - - - . - - - - - - -"
+      }
+    },
+    "sections": [
+      {
+        "name": "① 親指だけ（4分）",
+        "pattern": "t4",
+        "bars": 4
+      },
+      {
+        "name": "② 親指だけ（8分）",
+        "pattern": "t8",
+        "bars": 4
+      },
+      {
+        "name": "③ 親指と人差し指（オクターブ）",
+        "pattern": "oct",
+        "bars": 8
+      },
+      {
+        "name": "④ サビのコードでスラップ",
+        "pattern": "groove",
+        "bars": 8
+      },
+      {
+        "name": "おわり",
+        "pattern": "end",
+        "bars": 1
+      }
+    ]
+  }
+]
