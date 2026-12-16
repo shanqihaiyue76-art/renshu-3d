@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ドラム・ベース練習3D</title>
-<meta name="claude:search" content="ドラムとベースの練習アプリ。3Dで描いた電子ドラムや4弦ベースを見ながら曲を流すと、次にどこを、どの手足や指で叩く・押さえる・弾くかが色の輪と数字で前もって分かる。ベースでは透明な左手と右手が押さえ方と弾き方を見せ、奏法のこつも説明する。速さを落とした練習や区間のくり返しもできる、音ゲーや教則ソフトのような練習画面。">
+<title>ドラム・ベース・ギター練習3D</title>
+<meta name="claude:search" content="ドラム・ベース・ギターの練習アプリ。3Dで描いた電子ドラム・4弦ベース・エレキギター・アコースティックギターを見ながら曲を流すと、次にどこを、どの手足や指で叩く・押さえる・弾くかが色の輪と数字で前もって分かる。弦楽器では透明な左右の手が押さえ方と弾き方を見せる。ギターには子ども向けの単音の曲（ドレミファソラシド・きらきら星など）があり、下の帯に押さえるフレットとドレミが出る。速さを落とした練習や区間のくり返しもできる。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
@@ -13,7 +13,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Zen Kaku Gothic New",system-ui,-apple-system,sans-serif;overflow:hidden}
-body[data-mode=drums] .bs-only,body[data-mode=bass] .dr-only{display:none!important}
+body[data-mode=drums] .bs-only,body:not([data-mode=drums]) .dr-only{display:none!important}
 #app{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:100vh;height:100dvh}
 header{display:flex;align-items:center;gap:8px 12px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 h1{font-size:17px;margin:0;font-weight:700;white-space:nowrap}
@@ -104,6 +104,8 @@ output{font-variant-numeric:tabular-nums;min-width:3.2em}
     <div id="modes" role="group" aria-label="楽器">
       <button data-mode="drums" aria-pressed="true">ドラム</button>
       <button data-mode="bass" aria-pressed="false">ベース</button>
+      <button data-mode="eg" aria-pressed="false">エレキ</button>
+      <button data-mode="ag" aria-pressed="false">アコギ</button>
     </div>
     <select id="song" aria-label="曲を選ぶ"></select>
     <div id="where"><span id="secName">準備中</span><span id="chord" class="bs-only"></span><span id="barNo"></span><span id="bpm"></span><span id="score" class="dr-only"></span></div>
@@ -646,9 +648,22 @@ const DR = {fov: 52, defView: 'photo', tech: {hand: '1振り2打', foot: '1踏�
 }
 
 /* ================= ベース ================= */
-const STR = ['E', 'A', 'D', 'G'];
-const OPEN = [41.203, 55.0, 73.416, 97.999];
-const MIDI0 = [28, 33, 38, 43];
+// 弦楽器ごとの寸法（m）と弦（低い音から順に）。letters は譜面で弦を表す文字（ギターの1弦は小文字の e）
+const midiF = m => 440 * Math.pow(2, (m - 69) / 12);
+const FRETTED = {
+  bass: {kind: 'bass', label: 'ベース', letters: 'EADG', names: ['E', 'A', 'D', 'G'], midi: [28, 33, 38, 43], BL: 0.864, XEND: -0.252, heelX: -0.192, frets: 21,
+    hw0: 0.0205, hw1: 0.0115, sp0: 0.0093, sp1: 0.0092, sh0: 0.0055, sh1: 0.0065, SR: [0.0014, 0.00118, 0.00095, 0.00078],
+    XR: -0.215, XPK: -0.165, thumb: [-0.18, 0.0155, 0.008], ox: 0.42, view: {cx: -0.48, h: 0.55, fitW: 0.9}, defRight: 'finger'},
+  // エレキ：648mm・22フレット。ピックはフロントとセンターのピックアップの間
+  eg: {kind: 'eg', label: 'エレキ', letters: 'EADGBe', names: ['E', 'A', 'D', 'G', 'B', 'E'], midi: [40, 45, 50, 55, 59, 64], BL: 0.648, XEND: -0.176, heelX: -0.12, frets: 22,
+    hw0: 0.0213, hw1: 0.0072, sp0: 0.0072, sp1: 0.0033, sh0: 0.0038, sh1: 0.0042, SR: [0.00095, 0.0008, 0.00066, 0.00052, 0.0004, 0.00034],
+    XR: -0.125, XPK: -0.12, thumb: [-0.1, 0.012, 0.004], ox: 0.31, view: {cx: -0.34, h: 0.46, fitW: 0.78}, defRight: 'pick', boardCol: '#3a2418', neckCol: '#dcb47c'},
+  // アコギ：645mm・20フレット・14フレットでボディにつながる。ピックはサウンドホールの上
+  ag: {kind: 'ag', label: 'アコギ', letters: 'EADGBe', names: ['E', 'A', 'D', 'G', 'B', 'E'], midi: [40, 45, 50, 55, 59, 64], BL: 0.645, XEND: -0.197, heelX: -0.287, frets: 20,
+    hw0: 0.0215, hw1: 0.0068, sp0: 0.0073, sp1: 0.0035, sh0: 0.0042, sh1: 0.0062, SR: [0.001, 0.00085, 0.0007, 0.00056, 0.00042, 0.00035],
+    strCol: ['#c99a58', '#c99a58', '#c99a58', '#c99a58', '#d6d8dc', '#d6d8dc'],
+    XR: -0.14, XPK: -0.135, thumb: [-0.115, 0.013, 0.004], ox: 0.3, view: {cx: -0.32, h: 0.5, fitW: 0.86}, defRight: 'pick', boardCol: '#221510', neckCol: '#8a5a33'}
+};
 const NN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const FC = {1: '#33b5ff', 2: '#3ddc84', 3: '#ffd23f', 4: '#ff4f9a', T: '#b98cff', i: '#33b5ff', m: '#3ddc84', a: '#ffd23f', c: '#ff4f9a'};
 const FN = {1: '人差し指', 2: '中指', 3: '薬指', 4: '小指', T: '親指', i: '人差し指', m: '中指'};
@@ -667,9 +682,11 @@ const BTECH = {
   slapP: {name: 'スラップ：プル（指で引っぱる）', tx: '人差し指の先を弦の下にひっかけ、手首を戻しながら上へ引っぱって離します。弦がフレットに当たって「パチン」と鳴ります。引っぱりすぎないこと。'},
   shift: {name: 'ポジション移動', tx: '手の位置が変わります。親指ごと手全体を滑らせ、指の形は保ったまま動かします。'}
 };
-const noteName = n => n.kind === 'ghost' ? '×' : NN[(MIDI0[n.str] + n.fret) % 12];
+const noteName = n => n.kind === 'ghost' ? '×' : NN[n.midi % 12];
+const DOREMI = ['ド', 'ド#', 'レ', 'レ#', 'ミ', 'ファ', 'ファ#', 'ソ', 'ソ#', 'ラ', 'ラ#', 'シ'];
 
-function buildBass(c, adj){
+function buildFretted(c, adj, cfg){
+  const TOK = new RegExp('^(\\/?)([' + cfg.letters + '])(x|\\d{1,2})(?:@([1-4]))?(?::([imtDUTP]))?$|^([hps])(\\d{1,2})(?:@([1-4]))?$');
   const beats = c.beats || 4, pats = c.patterns || {}, cache = {};
   const parse = name => {
     if(!name) return null;
@@ -702,10 +719,10 @@ function buildBass(c, adj){
         const t = b0 + i / pat.div * spb, q = i % pat.div;
         if(tok === '.'){ ev.push({t, rest: 1}); continue; }
         for(const part of tok.split('+')){
-          const m = part.match(/^(\/?)([EADG])(x|\d{1,2})(?:@([1-4]))?(?::([imtDUTP]))?$|^([hps])(\d{1,2})(?:@([1-4]))?$/);
+          const m = part.match(TOK);
           if(!m) throw new Error('読めない記号「' + part + '」（' + (s.name || '') + '）');
           const bi = bar + b;
-          if(m[2]) ev.push({t, q, k: i, si, bi, str: STR.indexOf(m[2]), fret: m[3] === 'x' ? null : +m[3], kind: m[3] === 'x' ? 'ghost' : m[1] ? 'slidein' : 'pluck', lf0: m[4] ? +m[4] : 0, rf0: m[5] || ''});
+          if(m[2]) ev.push({t, q, k: i, si, bi, str: cfg.letters.indexOf(m[2]), fret: m[3] === 'x' ? null : +m[3], kind: m[3] === 'x' ? 'ghost' : m[1] ? 'slidein' : 'pluck', lf0: m[4] ? +m[4] : 0, rf0: m[5] || ''});
           else ev.push({t, q, k: i, si, bi, str: null, fret: +m[7], kind: m[6], lf0: m[8] ? +m[8] : 0, rf0: ''});
         }
       }
@@ -729,13 +746,16 @@ function buildBass(c, adj){
     if(n.kind === 'slidein') n.from = Math.max(0, n.fret - 2);
     prev = n;
   }
+  // 曲で手の位置を決めてあれば（子ども向けの曲は 1＝1フレットに人差し指）、その位置の指で押さえる
+  if(c.pos) for(const n of notes) if(n.fret > 0 && !n.lf0){ const f = n.fret - c.pos + 1; if(f >= 1 && f <= 4) n.lf0 = f; }
   assignFingers(notes);
   // ピックは16分のある小節は16分で、それ以外は8分でダウン・アップを交互に
   const has16 = new Set(notes.filter(n => n.q % 2).map(n => n.bi));
   let alt = 0, pm = null;
   for(const n of notes){
-    n.f = OPEN[n.str] * Math.pow(2, (n.fret || 0) / 12);
-    n.midi = MIDI0[n.str] + (n.fret || 0);
+    n.f0 = midiF(cfg.midi[n.str]);
+    n.f = n.f0 * Math.pow(2, (n.fret || 0) / 12);
+    n.midi = cfg.midi[n.str] + (n.fret || 0);
     if(n.kind === 'h' || n.kind === 'p' || n.kind === 's'){ n.rf = ''; }
     else {
       if(n.rf0 === 'T' || n.rf0 === 'P'){ n.rf = n.slap = n.rf0; }
@@ -746,6 +766,7 @@ function buildBass(c, adj){
     if(pm && n.kind === 'pluck' && pm.kind === 'pluck' && Math.abs(n.midi - pm.midi) === 12 && n.str !== pm.str) n.oct = pm.oct = 1;
     pm = n.kind === 'ghost' ? pm : n;
   }
+  if(cfg.kind !== 'bass' && !chords.length) for(const n of notes) if(n.kind !== 'ghost' && (!chords.length || chords[chords.length - 1].t < n.t - 1e-6)) chords.push({t: n.t, name: DOREMI[n.midi % 12]});
   return {notes, secs, grid, end: tm, beats, chords};
 }
 function assignFingers(notes){
@@ -796,8 +817,9 @@ function assignFingers(notes){
   for(let i = notes.length - 1; i >= 0; i--){ if(notes[i].pos) last = notes[i].pos; else notes[i].pos = last; }
 }
 
-const BS = {fov: 42, defView: 'player'};
-{
+function makeFretted(cfg){
+  const BS = {fov: 42, defView: 'player', cfg};
+  const NS = cfg.midi.length, MID = (NS - 1) / 2;
   const sc = BS.scene = new THREE.Scene();
   sc.background = new THREE.Color('#1d1b19');
   sc.add(new THREE.HemisphereLight('#fff6ea', '#3e342c', 0.75));
@@ -809,18 +831,18 @@ const BS = {fov: 42, defView: 'player'};
     const m = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.2), new THREE.MeshBasicMaterial({map: bg}));
     m.position.set(-0.3, 0, -0.5); sc.add(m);
   }
-  const BL = 0.864, XEND = -0.252;
+  const BL = cfg.BL, XEND = cfg.XEND;
   const fx = n => -BL * Math.pow(2, -n / 12);
-  const hw = x => 0.0205 + 0.0115 * clamp((x + BL) / (BL + XEND), 0, 1.2);
-  const sp = x => 0.0093 + 0.0092 * (x + BL) / BL;
-  const sz = (s, x) => (1.5 - s) * sp(x);
-  const sh = x => 0.0055 + 0.0065 * (x + BL) / BL;
+  const hw = x => cfg.hw0 + cfg.hw1 * clamp((x + BL) / (BL + XEND), 0, 1.2);
+  const sp = x => cfg.sp0 + cfg.sp1 * (x + BL) / BL;
+  const sz = (s, x) => (MID - s) * sp(x);
+  const sh = x => cfg.sh0 + cfg.sh1 * (x + BL) / BL;
   const fingX = n => n <= 0 ? -BL + 0.022 : fx(n) - 0.3 * (fx(n) - fx(n - 1));
   BS.geo = {fx, fingX, sz, sh, hw, BL};
 
   // ベースの中の座標：X＝弦の向き（ブリッジ0・ナット−0.864）、Y＝指板の表、Z＝弦の並び（＋が E 弦）
   // 世界へは X 軸まわり90°で起こし（表が手前・G 弦が上）、ヘッドを少し上げる
-  const outer = new THREE.Group(); outer.rotation.order = 'ZYX'; outer.rotation.set(Math.PI / 2, 0, -0.1); outer.position.set(0.42, -0.04, 0); sc.add(outer);
+  const outer = new THREE.Group(); outer.rotation.order = 'ZYX'; outer.rotation.set(Math.PI / 2, 0, -0.1); outer.position.set(cfg.ox, -0.04, 0); sc.add(outer);
   const B = BS.root = new THREE.Group(); outer.add(B);
   const ext = (pts, depth, bevel, spline) => {
     const s = new THREE.Shape(); s.moveTo(pts[0][0], pts[0][1]);
@@ -831,61 +853,125 @@ const BS = {fov: 42, defView: 'player'};
     g.rotateX(Math.PI / 2);
     return g;
   };
-  // ボディ（黒）・ピックガード（白）
-  const body = ext([[-0.22, 0.033], [-0.30, 0.07], [-0.335, 0.115], [-0.315, 0.148], [-0.26, 0.152], [-0.19, 0.126], [-0.12, 0.132], [-0.03, 0.17], [0.08, 0.18], [0.16, 0.14], [0.2, 0.06], [0.2, -0.04], [0.16, -0.13], [0.07, -0.178], [-0.04, -0.178], [-0.12, -0.15], [-0.18, -0.13], [-0.24, -0.135], [-0.272, -0.11], [-0.258, -0.07], [-0.22, -0.033]], 0.04, 0.004, true);
-  body.translate(0, -0.006, 0);
-  mesh(body, new THREE.MeshPhysicalMaterial({color: '#0b0b0d', roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08}), B);
-  const guard = ext([[-0.232, 0.04], [-0.27, 0.075], [-0.262, 0.112], [-0.2, 0.108], [-0.12, 0.114], [-0.066, 0.098], [-0.045, 0.055], [-0.058, 0.0], [-0.022, -0.05], [-0.05, -0.122], [-0.13, -0.126], [-0.2, -0.114], [-0.242, -0.1], [-0.236, -0.04]], 0.0022, 0, true);
-  guard.translate(0, -0.0008, 0);
-  mesh(guard, M('#f4f3ef', {roughness: 0.35}), B);
-  // ネック・指板・ヘッド
-  const nb = [[-BL, -0.0205], [XEND, -0.032], [XEND, 0.032], [-BL, 0.0205]];
-  mesh(ext(nb, 0.006), M('#2a1c15', {roughness: 0.75}), B);
-  const neck = ext([[-BL, -0.0195], [XEND + 0.06, -0.031], [XEND + 0.06, 0.031], [-BL, 0.0195]], 0.02);
-  neck.translate(0, -0.006, 0);
-  mesh(neck, M('#c99c63', {roughness: 0.5}), B);
-  const head = ext([[-BL, -0.021], [-BL - 0.035, -0.036], [-BL - 0.17, -0.043], [-BL - 0.205, -0.022], [-BL - 0.195, 0.034], [-BL - 0.05, 0.034], [-BL, 0.021]], 0.014);
-  head.translate(0, -0.004, 0);
-  mesh(head, M('#d3a56b', {roughness: 0.45}), B);
-  mesh(new THREE.BoxGeometry(0.004, 0.006, 0.042), M('#f1ede2'), B, -BL, 0.002, 0);
   const nickel = M('#d6d8dc', {metalness: 0.85, roughness: 0.28});
-  for(let n = 1; n <= 21; n++){ const x = fx(n); const fr = mesh(new THREE.CylinderGeometry(0.0011, 0.0011, hw(x) * 2, 6).rotateX(Math.PI / 2), nickel, B, x, 0.0008, 0); fr.castShadow = false; }
-  const dotM = M('#efece4', {roughness: 0.4});
-  [3, 5, 7, 9, 15, 17, 19, 21].forEach(n => { const d = mesh(new THREE.CircleGeometry(0.0036, 20).rotateX(-Math.PI / 2), dotM, B, (fx(n) + fx(n - 1)) / 2, 0.0003, 0); d.castShadow = false; });
-  [-0.011, 0.011].forEach(z => mesh(new THREE.CircleGeometry(0.0036, 20).rotateX(-Math.PI / 2), dotM, B, (fx(12) + fx(11)) / 2, 0.0003, z));
-  // ペグ
   const posts = [];
-  for(let k = 0; k < 4; k++){
-    const x = -BL - 0.035 - k * 0.038;
-    mesh(new THREE.CylinderGeometry(0.004, 0.0045, 0.018, 12), nickel, B, x, 0.006, 0.016);
-    mesh(new THREE.BoxGeometry(0.012, 0.006, 0.026), nickel, B, x, -0.01, 0.05);
-    mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.004, 16).rotateX(Math.PI / 2), nickel, B, x, -0.01, 0.066);
-    posts.push([x, 0.012, 0.016]);
+  // ネック・指板・ナット・フレット・ポジションマーク（どの楽器も同じ作り）
+  mesh(ext([[-BL, -hw(-BL)], [XEND, -hw(XEND)], [XEND, hw(XEND)], [-BL, hw(-BL)]], 0.006), M(cfg.boardCol || '#2a1c15', {roughness: 0.75}), B);
+  {
+    const n0 = hw(-BL) - 0.001, n1 = hw(XEND) - 0.001;
+    const neck = ext([[-BL, -n0], [cfg.heelX, -n1], [cfg.heelX, n1], [-BL, n0]], 0.02);
+    neck.translate(0, -0.006, 0);
+    mesh(neck, M(cfg.neckCol || '#c99c63', {roughness: 0.5}), B);
   }
-  // ピックアップ・ブリッジ・ノブ
-  // 叔母さんのベースと同じ PJ：ネック寄りに2つに分かれた P（E・A 側がネック寄り）、ブリッジ寄りに J
-  const PUX = -0.178, PUX2 = -0.156, PUJ = -0.05, puM = M('#111214', {roughness: 0.6});
-  [[PUX, 0, 1], [PUX2, 2, 3]].forEach(([x, a, b]) => {
-    const z0 = sz(a, x), z1 = sz(b, x);
-    mesh(new THREE.BoxGeometry(0.02, 0.009, Math.abs(z0 - z1) + 0.02), puM, B, x, 0.0025, (z0 + z1) / 2);
-    for(const q of [a, b]) for(const dz of [-0.003, 0.003]) mesh(new THREE.CylinderGeometry(0.0017, 0.0017, 0.002, 10), nickel, B, x, 0.0075, sz(q, x) + dz);
-  });
-  mesh(new THREE.BoxGeometry(0.018, 0.009, 0.082), puM, B, PUJ, 0.0025, 0);
-  for(let q = 0; q < 4; q++) mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.002, 10), nickel, B, PUJ, 0.0075, sz(q, PUJ));
-  mesh(new THREE.BoxGeometry(0.05, 0.003, 0.08), nickel, B, 0.02, -0.0005, 0);
-  for(let s = 0; s < 4; s++) mesh(new THREE.BoxGeometry(0.012, 0.011, 0.012), nickel, B, 0.004, 0.0055, sz(s, 0));
-  [[0.085, -0.12], [0.125, -0.085]].forEach(([x, z]) => mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.014, 20), nickel, B, x, 0.005, z));
+  mesh(new THREE.BoxGeometry(0.004, 0.006, hw(-BL) * 2 + 0.001), M('#f1ede2'), B, -BL, 0.002, 0);
+  for(let n = 1; n <= cfg.frets; n++){ const x = fx(n); const fr = mesh(new THREE.CylinderGeometry(0.0011, 0.0011, hw(x) * 2, 6).rotateX(Math.PI / 2), nickel, B, x, 0.0008, 0); fr.castShadow = false; }
+  {
+    const dotM = M('#efece4', {roughness: 0.4}), dr = cfg.kind === 'bass' ? 0.0036 : 0.003;
+    [3, 5, 7, 9, 15, 17, 19, 21].filter(n => n <= cfg.frets).forEach(n => { const d = mesh(new THREE.CircleGeometry(dr, 20).rotateX(-Math.PI / 2), dotM, B, (fx(n) + fx(n - 1)) / 2, 0.0003, 0); d.castShadow = false; });
+    const x12 = (fx(12) + fx(11)) / 2;
+    [-1, 1].forEach(k => mesh(new THREE.CircleGeometry(dr, 20).rotateX(-Math.PI / 2), dotM, B, x12, 0.0003, k * hw(x12) * 0.42));
+  }
+  if(cfg.kind === 'bass'){
+    // ベース：黒いボディ・白いピックガード・4つのペグが片側に並ぶヘッド
+    const body = ext([[-0.22, 0.033], [-0.30, 0.07], [-0.335, 0.115], [-0.315, 0.148], [-0.26, 0.152], [-0.19, 0.126], [-0.12, 0.132], [-0.03, 0.17], [0.08, 0.18], [0.16, 0.14], [0.2, 0.06], [0.2, -0.04], [0.16, -0.13], [0.07, -0.178], [-0.04, -0.178], [-0.12, -0.15], [-0.18, -0.13], [-0.24, -0.135], [-0.272, -0.11], [-0.258, -0.07], [-0.22, -0.033]], 0.04, 0.004, true);
+    body.translate(0, -0.006, 0);
+    mesh(body, new THREE.MeshPhysicalMaterial({color: '#0b0b0d', roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08}), B);
+    const guard = ext([[-0.232, 0.04], [-0.27, 0.075], [-0.262, 0.112], [-0.2, 0.108], [-0.12, 0.114], [-0.066, 0.098], [-0.045, 0.055], [-0.058, 0.0], [-0.022, -0.05], [-0.05, -0.122], [-0.13, -0.126], [-0.2, -0.114], [-0.242, -0.1], [-0.236, -0.04]], 0.0022, 0, true);
+    guard.translate(0, -0.0008, 0);
+    mesh(guard, M('#f4f3ef', {roughness: 0.35}), B);
+    const head = ext([[-BL, -0.021], [-BL - 0.035, -0.036], [-BL - 0.17, -0.043], [-BL - 0.205, -0.022], [-BL - 0.195, 0.034], [-BL - 0.05, 0.034], [-BL, 0.021]], 0.014);
+    head.translate(0, -0.004, 0);
+    mesh(head, M('#d3a56b', {roughness: 0.45}), B);
+    for(let k = 0; k < 4; k++){
+      const x = -BL - 0.035 - k * 0.038;
+      mesh(new THREE.CylinderGeometry(0.004, 0.0045, 0.018, 12), nickel, B, x, 0.006, 0.016);
+      mesh(new THREE.BoxGeometry(0.012, 0.006, 0.026), nickel, B, x, -0.01, 0.05);
+      mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.004, 16).rotateX(Math.PI / 2), nickel, B, x, -0.01, 0.066);
+      posts.push([x, 0.012, 0.016]);
+    }
+    // 叔母さんのベースと同じ PJ：ネック寄りに2つに分かれた P（E・A 側がネック寄り）、ブリッジ寄りに J
+    const PUX = -0.178, PUX2 = -0.156, PUJ = -0.05, puM = M('#111214', {roughness: 0.6});
+    [[PUX, 0, 1], [PUX2, 2, 3]].forEach(([x, a, b]) => {
+      const z0 = sz(a, x), z1 = sz(b, x);
+      mesh(new THREE.BoxGeometry(0.02, 0.009, Math.abs(z0 - z1) + 0.02), puM, B, x, 0.0025, (z0 + z1) / 2);
+      for(const q of [a, b]) for(const dz of [-0.003, 0.003]) mesh(new THREE.CylinderGeometry(0.0017, 0.0017, 0.002, 10), nickel, B, x, 0.0075, sz(q, x) + dz);
+    });
+    mesh(new THREE.BoxGeometry(0.018, 0.009, 0.082), puM, B, PUJ, 0.0025, 0);
+    for(let q = 0; q < 4; q++) mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.002, 10), nickel, B, PUJ, 0.0075, sz(q, PUJ));
+    mesh(new THREE.BoxGeometry(0.05, 0.003, 0.08), nickel, B, 0.02, -0.0005, 0);
+    for(let s = 0; s < 4; s++) mesh(new THREE.BoxGeometry(0.012, 0.011, 0.012), nickel, B, 0.004, 0.0055, sz(s, 0));
+    [[0.085, -0.12], [0.125, -0.085]].forEach(([x, z]) => mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.014, 20), nickel, B, x, 0.005, z));
+  } else if(cfg.kind === 'eg'){
+    // エレキ：青いボディ・白いピックガード・ピックアップ3つ・6つのペグが片側に並ぶヘッド
+    const body = ext([[-0.17, 0.032], [-0.215, 0.05], [-0.245, 0.085], [-0.232, 0.12], [-0.17, 0.135], [-0.1, 0.125], [-0.02, 0.15], [0.06, 0.16], [0.12, 0.12], [0.145, 0.03], [0.14, -0.06], [0.1, -0.14], [0.02, -0.165], [-0.06, -0.15], [-0.12, -0.125], [-0.18, -0.12], [-0.225, -0.095], [-0.215, -0.06], [-0.185, -0.034], [-0.17, -0.032]], 0.044, 0.004, true);
+    body.translate(0, -0.006, 0);
+    mesh(body, new THREE.MeshPhysicalMaterial({color: '#2f7fd0', roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08}), B);
+    const guard = ext([[-0.185, 0.034], [-0.205, 0.055], [-0.17, 0.08], [-0.09, 0.075], [-0.03, 0.06], [0.03, 0.02], [0.035, -0.06], [-0.01, -0.1], [-0.1, -0.105], [-0.17, -0.09], [-0.2, -0.055], [-0.185, -0.034]], 0.0022, 0, true);
+    guard.translate(0, -0.0008, 0);
+    mesh(guard, M('#f4f3ef', {roughness: 0.35}), B);
+    const head = ext([[-BL, -0.0215], [-BL - 0.03, -0.027], [-BL - 0.165, -0.026], [-BL - 0.195, -0.006], [-BL - 0.188, 0.028], [-BL - 0.07, 0.046], [-BL - 0.025, 0.034], [-BL, 0.0215]], 0.014);
+    head.translate(0, -0.004, 0);
+    mesh(head, M(cfg.neckCol, {roughness: 0.45}), B);
+    for(let k = 0; k < 6; k++){
+      const x = -BL - 0.035 - k * 0.0245, z = 0.013 + k * 0.0015;
+      mesh(new THREE.CylinderGeometry(0.003, 0.0035, 0.014, 12), nickel, B, x, 0.005, z);
+      mesh(new THREE.BoxGeometry(0.008, 0.005, 0.02), nickel, B, x, -0.009, z + 0.034);
+      mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.003, 16).rotateX(Math.PI / 2), nickel, B, x, -0.009, z + 0.047);
+      posts.push([x, 0.009, z]);
+    }
+    const pc = M('#17181b', {roughness: 0.5});
+    for(const x of [-0.152, -0.098, -0.042]){
+      mesh(new THREE.BoxGeometry(0.017, 0.008, 0.074), pc, B, x, 0.002, 0);
+      for(let q = 0; q < 6; q++) mesh(new THREE.CylinderGeometry(0.0013, 0.0013, 0.002, 8), nickel, B, x, 0.0065, sz(q, x));
+    }
+    mesh(new THREE.BoxGeometry(0.045, 0.003, 0.07), nickel, B, 0.014, -0.0005, 0);
+    for(let q = 0; q < 6; q++) mesh(new THREE.BoxGeometry(0.01, 0.008, 0.0085), nickel, B, 0.004, 0.004, sz(q, 0));
+    const kn = M('#f4f3ef', {roughness: 0.35});
+    [[0.03, -0.075], [0.058, -0.095], [0.085, -0.112]].forEach(([x, z]) => mesh(new THREE.CylinderGeometry(0.0085, 0.009, 0.013, 20), kn, B, x, 0.005, z));
+  } else {
+    // アコギ：ドレッドノート形の箱・サウンドホール・木のブリッジ・ペグが左右に3つずつのヘッド
+    const outline = [[-0.292, 0.05], [-0.28, 0.11], [-0.24, 0.14], [-0.17, 0.142], [-0.11, 0.13], [-0.05, 0.15], [0.03, 0.185], [0.12, 0.19], [0.18, 0.15], [0.205, 0.07], [0.21, 0.0], [0.205, -0.07], [0.18, -0.15], [0.12, -0.19], [0.03, -0.185], [-0.05, -0.15], [-0.11, -0.13], [-0.17, -0.142], [-0.24, -0.14], [-0.28, -0.11], [-0.292, -0.05]];
+    const box = ext(outline, 0.1, 0.003, true); box.translate(0, -0.0095, 0);
+    mesh(box, M('#7a4424', {roughness: 0.45}), B);
+    const top = ext(outline, 0.003, 0, true); top.translate(0, -0.006, 0);
+    mesh(top, M('#e8c48c', {roughness: 0.5}), B);
+    const SHX = -0.152;
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.05, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: '#140d08'}));
+    hole.position.set(SHX, -0.0055, 0); B.add(hole);
+    [[0.054, 0.058, '#3b2617'], [0.06, 0.0615, '#3b2617'], [0.064, 0.066, '#2a1a10']].forEach(([r0, r1, c]) => mesh(new THREE.RingGeometry(r0, r1, 64).rotateX(-Math.PI / 2), M(c), B, SHX, -0.0054, 0));
+    const guard = ext([[-0.205, -0.06], [-0.16, -0.062], [-0.1, -0.075], [-0.075, -0.1], [-0.09, -0.125], [-0.15, -0.125], [-0.2, -0.1], [-0.215, -0.075]], 0.0015, 0, true);
+    guard.translate(0, -0.0045, 0);
+    mesh(guard, M('#2a1712', {roughness: 0.3}), B);
+    const br = ext([[-0.022, -0.085], [0.028, -0.085], [0.028, 0.085], [-0.022, 0.085]], 0.008, 0.002);
+    br.translate(0, 0.003, 0);
+    mesh(br, M('#2b1a12', {roughness: 0.5}), B);
+    const bone = M('#f3efe2', {roughness: 0.4});
+    mesh(new THREE.BoxGeometry(0.003, 0.008, 0.072), bone, B, 0, 0.0065, 0);
+    for(let q = 0; q < 6; q++) mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.004, 10), bone, B, 0.013, 0.005, sz(q, 0.013));
+    const head = ext([[-BL, -0.0215], [-BL - 0.02, -0.035], [-BL - 0.175, -0.04], [-BL - 0.185, -0.02], [-BL - 0.185, 0.02], [-BL - 0.175, 0.04], [-BL - 0.02, 0.035], [-BL, 0.0215]], 0.014);
+    head.translate(0, -0.004, 0);
+    mesh(head, M('#2b1a12', {roughness: 0.4}), B);
+    const gold = M('#d9b45a', {metalness: 0.8, roughness: 0.3});
+    for(let q = 0; q < 6; q++){
+      const side = q < 3 ? 1 : -1, k = q < 3 ? q : 5 - q, x = -BL - 0.045 - k * 0.042, z = side * 0.02;
+      mesh(new THREE.CylinderGeometry(0.003, 0.0035, 0.013, 12), gold, B, x, 0.005, z);
+      mesh(new THREE.BoxGeometry(0.006, 0.005, 0.03), gold, B, x, -0.009, side * 0.042);
+      mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.004, 16).rotateX(Math.PI / 2), gold, B, x, -0.009, side * 0.059);
+      posts[q] = [x, 0.009, z];
+    }
+  }
   // 弦
-  const SR = [0.0014, 0.00118, 0.00095, 0.00078];
+  const SR = cfg.SR;
   const strings = [];
-  for(let s = 0; s < 4; s++){
-    const mat = M('#c4c7cc', {metalness: 0.85, roughness: 0.3});
+  for(let s = 0; s < NS; s++){
+    const mat = M(cfg.strCol ? cfg.strCol[s] : '#c4c7cc', {metalness: 0.85, roughness: 0.3});
     const a = new THREE.Vector3(-BL, sh(-BL), sz(s, -BL)), b = new THREE.Vector3(0.004, sh(0), sz(s, 0));
     const d = b.clone().sub(a);
     const m = mesh(new THREE.CylinderGeometry(SR[s], SR[s], d.length(), 8), mat, B);
     m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(UP, d.clone().normalize());
     m.castShadow = false;
     tube(B, [-BL, sh(-BL), sz(s, -BL)], posts[s], SR[s], mat).castShadow = false;
+    if(cfg.kind === 'ag') tube(B, [0.003, sh(0), sz(s, 0)], [0.013, 0.006, sz(s, 0.013)], SR[s], mat).castShadow = false;
     strings.push({m, mat, at: -1e9, col: new THREE.Color('#fff'), end: -1e9});
   }
   // 押さえる場所の輪・数字・手の位置の帯
@@ -902,7 +988,6 @@ const BS = {fov: 42, defView: 'player'};
   for(let i = 0; i < 3; i++) tags.push(sprite(B));
   const band = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: 0.07, depthWrite: false}));
   band.renderOrder = 6; B.add(band);
-  const bandNums = [1, 2, 3, 4].map(() => sprite(B));
 
   // 透明な手
   const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 12), unitSph = new THREE.SphereGeometry(1, 16, 12);
@@ -918,7 +1003,7 @@ const BS = {fov: 42, defView: 'player'};
       const tip = new THREE.Mesh(unitSph, new THREE.MeshStandardMaterial({color: FC[k], transparent: true, opacity: 0.88, roughness: 0.4, emissive: FC[k], emissiveIntensity: 0.3, depthWrite: false}));
       tip.renderOrder = 9; B.add(tip); h.all.push(tip);
       const lab = sprite(B); h.all.push(lab);
-      h.f[k] = {segs, joints, tip, lab};
+      h.f[k] = {segs, joints, tip, lab, tipMat: tip.material};
       if(human){
         const kn = new THREE.Mesh(unitSph, skin), nail = new THREE.Mesh(unitSph, nailMat);
         kn.renderOrder = 8; nail.renderOrder = 9; B.add(kn); B.add(nail); h.all.push(kn, nail);
@@ -928,23 +1013,8 @@ const BS = {fov: 42, defView: 'player'};
     return h;
   }
   function setSeg(m, a, b, r){ vC.subVectors(b, a); const L = vC.length() || 1e-4; m.position.copy(a).add(b).multiplyScalar(0.5); m.scale.set(r, L, r); m.quaternion.setFromUnitVectors(UP, vC.divideScalar(L)); }
-  const bez = (a, c, b, u, out) => out.set(0, 0, 0).addScaledVector(a, (1 - u) * (1 - u)).addScaledVector(c, 2 * u * (1 - u)).addScaledVector(b, u * u);
-  const P1 = new THREE.Vector3(), P2 = new THREE.Vector3(), CC = new THREE.Vector3();
-  function pose(F, K, T, bulge, r){
-    CC.copy(K).add(T).multiplyScalar(0.5).add(bulge);
-    bez(K, CC, T, 0.4, P1); bez(K, CC, T, 0.74, P2);
-    setSeg(F.segs[0], K, P1, r); setSeg(F.segs[1], P1, P2, r * 0.9); setSeg(F.segs[2], P2, T, r * 0.8);
-    F.joints[0].position.copy(P1); F.joints[0].scale.setScalar(r * 0.98);
-    F.joints[1].position.copy(P2); F.joints[1].scale.setScalar(r * 0.88);
-    F.tip.position.copy(T); F.tip.scale.setScalar(r * 0.86);
-  }
-  function blob(m, a, b, w, th){
-    vC.subVectors(b, a); const L = vC.length();
-    const y = vC.clone().divideScalar(L), x = new THREE.Vector3(1, 0, 0).addScaledVector(y, -y.x).normalize(), z = new THREE.Vector3().crossVectors(x, y);
-    mtx.makeBasis(x, y, z); m.quaternion.setFromRotationMatrix(mtx);
-    m.position.copy(a).add(b).multiplyScalar(0.5); m.scale.set(w, L * 0.55, th);
-  }
-  const LH = makeHand(['T', 1, 2, 3, 4]), RH = makeHand(['T', 'i', 'm', 'a', 'c'], true);
+  const LH = makeHand(['T', 1, 2, 3, 4], true), RH = makeHand(['T', 'i', 'm', 'a', 'c'], true);
+  LH.f.T.lab.visible = false; [1, 2, 3, 4].forEach(k => { LH.f[k].lab.visible = false; });
   /* ---- 人の指：骨の長さを変えずに、関節の曲げだけで指先を目標に届かせる（第2・第1関節は一緒に曲がる） ---- */
   const HS = 0.95;
   const FL = {T: [0.042, 0.031, 0.026], i: [0.040, 0.024, 0.019], m: [0.044, 0.027, 0.020], a: [0.041, 0.026, 0.019], c: [0.032, 0.019, 0.017]};
@@ -954,12 +1024,12 @@ const BS = {fov: 42, defView: 'player'};
   const ikE1 = new THREE.Vector3(), ikE2 = new THREE.Vector3(), ikD = new THREE.Vector3();
   const ikDir = (a, out) => out.copy(ikE1).multiplyScalar(Math.cos(a)).addScaledVector(ikE2, Math.sin(a));
   function ikLen(L, f, cp){ const a3 = f * (1 + cp); const x = L[0] + L[1] * Math.cos(f) + L[2] * Math.cos(a3), y = L[1] * Math.sin(f) + L[2] * Math.sin(a3); return [Math.hypot(x, y), Math.atan2(y, x)]; }
-  function chain(K, T, curl, L, cp, J1, J2, TT, dn){
+  function chain(K, T, curl, L, cp, J1, J2, TT, dn, FMAX = 1.75){
     ikE1.subVectors(T, K); const D = ikE1.length() || 1e-6; ikE1.divideScalar(D);
     ikE2.copy(curl).addScaledVector(ikE1, -curl.dot(ikE1));
     if(ikE2.lengthSq() < 1e-10) ikE2.set(0, 1, 0).addScaledVector(ikE1, -ikE1.y);
     ikE2.normalize();
-    const Lt = L[0] + L[1] + L[2], FMAX = 1.75;
+    const Lt = L[0] + L[1] + L[2];
     let f = 0;
     if(D < Lt * 0.9995){
       if(ikLen(L, FMAX, cp)[0] > D) f = FMAX;
@@ -973,9 +1043,9 @@ const BS = {fov: 42, defView: 'player'};
     return f;
   }
   const gJ1 = new THREE.Vector3(), gJ2 = new THREE.Vector3(), gT = new THREE.Vector3(), gDn = new THREE.Vector3(), gS = new THREE.Vector3(), gD3 = new THREE.Vector3();
-  function drawFinger(F, k, K, T, curl){
+  function drawFinger(F, k, K, T, curl, fmax){
     const L = FL[k], r = FR[k];
-    chain(K, T, curl, L, FCP[k], gJ1, gJ2, gT, gDn);
+    chain(K, T, curl, L, FCP[k], gJ1, gJ2, gT, gDn, fmax);
     setSeg(F.segs[0], K, gJ1, r[0]); setSeg(F.segs[1], gJ1, gJ2, r[1]); setSeg(F.segs[2], gJ2, gT, r[2]);
     F.joints[0].position.copy(gJ1); F.joints[0].scale.setScalar((r[0] + r[1]) / 2);
     F.joints[1].position.copy(gJ2); F.joints[1].scale.setScalar((r[1] + r[2]) / 2);
@@ -989,18 +1059,20 @@ const BS = {fov: 42, defView: 'player'};
   }
   // 手のひら：手首から指の付け根までを、断面を少しずつ変えた1枚の面でつなぐ
   const LR = 7, LS = 18;
-  const loftGeo = new THREE.BufferGeometry();
-  loftGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((LR * LS + 2) * 3), 3));
-  {
+  function makeLoft(){
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((LR * LS + 2) * 3), 3));
     const idx = [];
     for(let r = 0; r < LR - 1; r++) for(let q = 0; q < LS; q++){ const a = r * LS + q, b = r * LS + (q + 1) % LS, c = a + LS, d = b + LS; idx.push(a, c, b, b, c, d); }
     const c0 = LR * LS, c1 = c0 + 1, o = (LR - 1) * LS;
     for(let q = 0; q < LS; q++){ idx.push(c0, q, (q + 1) % LS); idx.push(c1, o + (q + 1) % LS, o + q); }
-    loftGeo.setIndex(idx);
+    g.setIndex(idx);
+    return g;
   }
-  RH.palm.geometry = loftGeo; RH.palm.frustumCulled = false;
+  RH.palm.geometry = makeLoft(); RH.palm.frustumCulled = false;
+  LH.palm.geometry = makeLoft(); LH.palm.frustumCulled = false;
   const pU = new THREE.Vector3(), pF = new THREE.Vector3(), pN = new THREE.Vector3(), pC = new THREE.Vector3(), pKm = new THREE.Vector3(), pTmp = new THREE.Vector3();
-  function drawPalm(W, Ki, Kp, bk){
+  function drawPalm(loftGeo, W, Ki, Kp, bk){
     pKm.addVectors(Ki, Kp).multiplyScalar(0.5);
     pU.subVectors(Kp, Ki); const span = pU.length(); pU.divideScalar(span || 1);
     pF.subVectors(pKm, W).normalize();
@@ -1022,42 +1094,47 @@ const BS = {fov: 42, defView: 'player'};
     }
     loftGeo.attributes.position.needsUpdate = true; loftGeo.computeVertexNormals();
   }
-  // 左手の親指はネックの裏にあるので、ネックを透かして見せる
-  {
-    const xray = skin.clone(); xray.depthTest = false; xray.opacity = 0.26;
-    [...LH.f.T.segs, ...LH.f.T.joints].forEach(m => { m.material = xray; });
-    LH.f.T.tip.material.depthTest = false;
-  }
+  // 左手の親指は、本物と同じくネックの裏に隠れる（色の玉は付けない）
+  LH.f.T.tip.material = skin;
   let LSc = 1;
   const SL = (sp, text, col, h, op) => setLabel(sp, text, col, h * LSc, op);
   const pickM = (() => {
     const s = new THREE.Shape(); s.moveTo(0, -0.013); s.quadraticCurveTo(0.012, 0.0, 0.01, 0.01); s.quadraticCurveTo(0, 0.016, -0.01, 0.01); s.quadraticCurveTo(-0.012, 0.0, 0, -0.013);
     const g = new THREE.ExtrudeGeometry(s, {depth: 0.0008, bevelEnabled: false});
-    const m = new THREE.Mesh(g, M('#e8452c', {roughness: 0.35, side: THREE.DoubleSide})); m.rotation.y = 0.7; B.add(m); return m;
+    const m = new THREE.Mesh(g, M('#e8452c', {roughness: 0.35, side: THREE.DoubleSide})); m.rotation.set(-0.75, 0.5, 0); if(cfg.kind !== 'bass') m.scale.setScalar(1.2);
+    // 手は透けているので、ピックは手の上に重ねて見せる（指に隠れて見えなくならないように）
+    m.material.depthTest = false; m.material.transparent = true; m.material.opacity = 0.95; m.renderOrder = 12; B.add(m); return m;
   })();
 
-  let BN = [], BRF = {i: [], m: []}, lhPos = 5, lastTip = '';
-  BS.build = buildBass;
+  let BN = [], BRF = {i: [], m: []}, lhPos = 5, lastTip = '', ROWS = [], GAP = 1;
+  BS.build = (c, adj) => buildFretted(c, adj, cfg);
   BS.setup = notes => {
     BN = notes; BRF = {i: [], m: []};
+    // 帯に出す弦（上が細い弦）。ギターは曲で使う弦だけ出して、帯を太く見やすくする
+    ROWS = [...Array(NS).keys()].reverse();
+    if(cfg.kind !== 'bass'){ const u = new Set(notes.map(n => n.str)); const r = ROWS.filter(q => u.has(q)); if(r.length) ROWS = r; }
+    // 同じ弦で続く音のいちばん短い間（帯の上で音の名前がとなりの音に重ならない幅を決める）
+    GAP = 1; const lastT = {};
+    for(const n of notes){ if(lastT[n.str] != null && n.t - lastT[n.str] > 0.05) GAP = Math.min(GAP, n.t - lastT[n.str]); lastT[n.str] = n.t; }
     for(const n of notes) if(n.rf === 'i' || n.rf === 'm') BRF[n.rf].push(n);
     lhPos = notes.length ? notes[0].pos : 5;
     FTR = {i: fingerKeys(BRF.i, 'i'), m: fingerKeys(BRF.m, 'm')};
     slapSetup(notes);
   };
   BS.pass = n => { const st = strings[n.str]; st.at = n.t; st.end = n.t + n.dur; st.col.set(n.lf ? FC[n.lf] : '#ffffff'); st.ghost = n.kind === 'ghost'; };
-  BS.guide = (n, at) => bassTone(n, at);
+  BS.guide = (n, at) => cfg.kind === 'bass' ? bassTone(n, at) : guitarTone(n, at, cfg);
   BS.about = (c, notes) => 'BPM ' + (c.bpm || '') + '・' + notes.length + '音';
 
-  const XR = -0.215;  // 叔母さんが弾いている場所：指板の終わりと P ピックアップの間
+  const XR = cfg.XR;  // 指で弾く場所（ベースは叔母さんが弾いている場所：指板の終わりと P ピックアップの間）
   const toW = v => B.localToWorld(v.clone());
   BS.views = {
-    player: {label: '弾く人の目線', local: [[-0.48, 0.55, 0.085], [-0.48, 0.0, -0.055]], fitW: 0.9},
+    player: {label: '弾く人の目線', local: [[cfg.view.cx, cfg.view.h, 0.085], [cfg.view.cx, 0.0, -0.055]], fitW: cfg.view.fitW},
     left: {label: '左手アップ', follow: 'left', off: [0.01, 0.16, 0.06]},
     right: {label: '右手アップ', follow: 'right', off: [-0.01, 0.2, 0.08]},
     side: {label: '指の形（上から）', follow: 'left', off: [0.05, 0.11, -0.15]},
     rside: {label: '右手を横から', follow: 'rside', off: [-0.08, 0.045, -0.135], up: 'face'}
   };
+  if(cfg.kind !== 'bass') delete BS.views.rside;
   BS.upVec = out => { outer.updateMatrixWorld(true); return out.set(0, 1, 0).applyQuaternion(B.getWorldQuaternion(new THREE.Quaternion())); };
   const followLocal = (name, out) => name === 'left' ? out.set(fingX(lhPos + 1.5), 0.0, -0.025) : name === 'rside' ? out.set(rhX + 0.01, 0.024, 0.004) : out.set(rhX + 0.01, 0.012, 0.012);
   BS.follow = (name, out) => { outer.updateMatrixWorld(true); return B.localToWorld(followLocal(name, out)); };
@@ -1077,6 +1154,10 @@ const BS = {fov: 42, defView: 'player'};
     if(cur) for(let j = i; j >= 0 && BN[j].t === cur.t; j--) list.push(BN[j]);
     return {i, cur, list, next: BN[i + 1] || null};
   }
+  const LK0 = {1: new THREE.Vector3(), 2: new THREE.Vector3(), 3: new THREE.Vector3(), 4: new THREE.Vector3()};
+  const LTIP = {1: new THREE.Vector3(), 2: new THREE.Vector3(), 3: new THREE.Vector3(), 4: new THREE.Vector3()};
+  const LCURL = new THREE.Vector3(0, -1, 0.1), LCURL_T = new THREE.Vector3(0.1, 1, 0.5), LBK = new THREE.Vector3(0, 0.6, -0.8);
+  let lhZ = 0;
   function upLeft(t, dt, C){
     const {cur, list, next} = C;
     let want = cur ? cur.pos : next ? next.pos : 5;
@@ -1099,38 +1180,42 @@ const BS = {fov: 42, defView: 'player'};
     if(cur && next && next.kind === 'p' && next.lf > 0 && !press[next.lf]) press[next.lf] = {n: next, fr: next.fret};
     let prep = null;
     if(next && next.lf > 0 && next.t - t < 0.26 && !press[next.lf]) prep = next;
+    /* 人の手：指の付け根はネックの床側のふちの横に並び、指は指板の上へアーチを作って、指先を弦に立てて押さえる。
+       手のひらはネックの下で斜めに傾き、親指はネックの裏。弾く弦が細いほど付け根はネックから離れる */
+    const main = ref ? ref.str : Math.floor(MID);
+    lhZ += (0.4 * sz(main, xm) - lhZ) * Math.min(1, dt * 8);
+    const xc = (xs[0] + xs[3]) / 2, fsp = (xs[3] - xs[0]) / 3, ksp = lerp(0.0185, fsp, 0.3);
+    const zK = -hw(xc) - 0.024 + lhZ, yK = -0.008;
+    const LK = {1: 'i', 2: 'm', 3: 'a', 4: 'c'}, kr = Math.min(1, dt * 30), kh = Math.min(1, dt * 14);
     for(let k = 1; k <= 4; k++){
       const F = LH.f[k], x = xs[k - 1];
-      tK.set(x + 0.004, -0.004, -hw(x) - 0.024);
-      let lab = null;
+      const K = LK0[k].set(xc + (k - 2.5) * ksp, yK - (k === 4 ? 0.003 : 0), zK + (k === 1 || k === 4 ? -0.002 : 0));
+      let rate = kh;
       if(press[k]){
-        const pr = press[k]; pressPt(pr.n.str, pr.fr, tA); tA.y -= pr.ghost ? -0.0012 : 0.0015;
-        bulge.set(0, 0.042, -0.006); lab = String(k);
+        const pr = press[k]; pressPt(pr.n.str, pr.fr, tA); tA.y += pr.ghost ? 0.006 : 0.0028; rate = kr;
       } else if(prep && prep.lf === k){
-        lab = null;
-        const u = 1 - (prep.t - t) / 0.26; pressPt(prep.str, prep.kind === 'slidein' ? prep.fret - 2 : prep.fret, tB); tB.y += 0.002;
-        tA.set(x, sh(x) + 0.017, sz(hoverS, x) - 0.004).lerp(tB, ease(clamp(u, 0, 1)));
-        bulge.set(0, 0.04, -0.005);
+        const u = 1 - (prep.t - t) / 0.26; pressPt(prep.str, prep.kind === 'slidein' ? prep.fret - 2 : prep.fret, tB); tB.y += 0.004;
+        tA.set(x, sh(x) + 0.014, sz(hoverS, x) - 0.005).lerp(tB, ease(clamp(u, 0, 1))); rate = kr;
       } else {
-        tA.set(x, sh(x) + 0.017, sz(hoverS, x) - 0.006);
-        bulge.set(0, 0.034, -0.004);
+        // 押さえていない指は、自分のフレットの上に少し浮かせて待つ
+        tA.set(x, sh(x) + 0.014, sz(hoverS, x) - 0.006 - (k - 1) * 0.0015);
       }
-      pose(F, tK, tA, bulge, 0.0082 - k * 0.0004);
-      if(lab){ F.lab.position.copy(tA).add(tmp.set(0, 0.02, -0.013)); SL(F.lab, lab, FC[k], 0.012); } else F.lab.visible = false;
+      if(LTIP[k].lengthSq() === 0 || dt > 0.2) LTIP[k].copy(tA); else LTIP[k].lerp(tA, rate);
+      drawFinger(F, LK[k], K, LTIP[k], LCURL, 1.95);
     }
-    const Kc = tK.set((xs[0] + xs[3]) / 2, -0.004, -hw(xm) - 0.024);
-    const W = tB.set(xm + 0.045, -0.02, -hw(xm) - 0.1);
-    blob(LH.palm, W, Kc, 0.04, 0.016);
-    setSeg(LH.arm, W, tmp.copy(W).add(vB.set(0.1, -0.08, -0.2)), 0.022);
+    // 手のひら：付け根から斜め下（床側・ネックの裏側）へ手首
+    const Km = tK.addVectors(LK0[1], LK0[4]).multiplyScalar(0.5);
+    const W = tB.copy(Km).add(tmp.set(0.016, -0.05, -0.046));
+    drawPalm(LH.palm.geometry, W, LK0[1], LK0[4], LBK);
+    setSeg(LH.arm, W, vA.copy(W).add(vB.set(0.09, -0.11, -0.16)), 0.024);
+    // 親指：手首の人差し指側から、ネックの裏の中ほどへ
     const TF = LH.f.T;
-    vA.set(xm + 0.03, -0.024, -hw(xm) - 0.05);
-    vB.set(xm + 0.004, -0.036, 0.004);
-    pose(TF, vA, vB, bulge.set(0.004, -0.014, -0.008), 0.0095);
-    TF.lab.visible = false;
-    // 手の位置の帯
+    vA.copy(W).add(vB.set(-0.022, 0.006, 0.012));
+    vB.set((xs[0] + xs[1]) / 2 + 0.006, -0.034, 0.002);
+    drawFinger(TF, 'T', vA, vB, LCURL_T, 1.4);
+    // 手の位置の帯（数字は出さない。数字は次に押さえる場所の輪にだけ出す）
     const p0 = fx(Math.max(0, lhPos - 1)), p1 = fx(lhPos + 3);
     band.position.set((p0 + p1) / 2, 0.0004, 0); band.scale.set(p1 - p0, 1, hw((p0 + p1) / 2) * 2);
-    bandNums.forEach((s, k) => { const x = fingX(lhPos + k); s.position.set(x, 0.002, -hw(x) - 0.009); SL(s, String(k + 1), FC[k + 1], 0.009, 0.75); });
   }
   /* ---- 右手：手の形を点の集まり（rig）で作り、指弾き・ピック・スラップを混ぜて動かす ---- */
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -1143,8 +1228,9 @@ const BS = {fov: 42, defView: 'player'};
     for(const k of RKEYS) for(const q of ['K', 'T', 'b']) o.f[k][q].lerpVectors(a.f[k][q], b.f[k][q], w);
   }
   function applyRig(R){
-    for(const k of RKEYS){ const F = RH.f[k]; drawFinger(F, k, R.f[k].K, R.f[k].T, R.f[k].b); F.lab.visible = false; }
-    drawPalm(R.W, R.f.i.K, R.f.c.K, R.bk);
+    // ピックを持つときは指先の色玉を消して、ピックが指に隠れないようにする
+    for(const k of RKEYS){ const F = RH.f[k]; drawFinger(F, k, R.f[k].K, R.f[k].T, R.f[k].b); F.lab.visible = false; F.tip.material = R.pickA > 0.5 ? skin : F.tipMat; }
+    drawPalm(RH.palm.geometry, R.W, R.f.i.K, R.f.c.K, R.bk);
     setSeg(RH.arm, R.W, R.E, 0.025);
     pickM.visible = R.pickA > 0.5; pickM.position.copy(R.P);
   }
@@ -1213,14 +1299,14 @@ const BS = {fov: 42, defView: 'player'};
     R.Kc.copy(Ki).addScaledVector(ACR, 0.0265);
     R.W.copy(R.Kc).add(w1.set(0.042, 0.012, 0.074 - hz * 0.3));
     R.f.T.K.copy(R.W).lerp(Ki, 0.3).addScaledVector(ACR, -0.016); R.f.T.K.y -= 0.012;
-    R.f.T.T.set(PUX - 0.002, 0.0155, sz(0, PUX) + 0.008); R.f.T.b.copy(CURL_T);
+    R.f.T.T.set(cfg.thumb[0], cfg.thumb[1], sz(0, cfg.thumb[0]) + cfg.thumb[2]); R.f.T.b.copy(CURL_T);
     R.E.copy(R.W).add(w1.set(0.11, -0.018, 0.22));
     R.bk.set(0, 1, 0.15);
     R.lab.copy(R.Kc).add(w1.set(0.02, 0.035, 0.03));
     R.pickA = 0; R.P.copy(R.Kc);
   }
   // ピック：ダウンは E 弦側から G 弦側へ、アップは逆へ、弦を通り抜ける。手はピックについて動く
-  const XPK = -0.165;
+  const XPK = cfg.XPK;
   function pickPos(t, out){
     const arr = BPK, x = XPK, ys = sh(x);
     const Z0 = n => sz(n.str, x) + (n.pd === 'D' ? 1 : -1) * 0.0075, Z1 = n => sz(n.str, x) - (n.pd === 'D' ? 1 : -1) * 0.0075;
@@ -1252,7 +1338,7 @@ const BS = {fov: 42, defView: 'player'};
     R.P.copy(P); R.P.y += 0.0128; R.pickA = 1;
   }
   // スラップ：ネックの終わりのあたり（XS）で、親指を打ちつける（サム）／人差し指で引っぱる（プル）
-  const XS = -0.245, SY = sh(XS), zE = sz(0, XS), zG = sz(3, XS), XI = XS + 0.014;
+  const XS = -0.245, SY = sh(XS), zE = sz(0, XS), zG = sz(NS - 1, XS), XI = XS + 0.014;
   const SP = {
     W: [XS + 0.075, SY + 0.045, zE + 0.05], Kc: [XS + 0.035, SY + 0.036, zE - 0.014], lab: [XS + 0.02, SY + 0.05, zG - 0.03],
     T: [[XS + 0.064, SY + 0.03, zE + 0.009], [XS - 0.02, SY + 0.024, zE + 0.001], [0, 1, 0]],
@@ -1350,9 +1436,9 @@ const BS = {fov: 42, defView: 'player'};
   const SLAPC = {T: FC.T, P: FC.i}, SLAPN = {T: '親指で叩く', P: '指で引っぱる'};
   function upRight(t, dt, C){
     // 手全体を、いま弾く弦のほうへなめらかに寄せる
-    let tgtS = 1;
+    let tgtS = Math.floor(MID);
     for(let i = Math.max(0, C.i); i < BN.length && BN[i].t < t + 0.4; i++){ if(BN[i].rf && !BN[i].slap){ tgtS = BN[i].str; break; } }
-    rhZ += ((sz(tgtS, XR) - sz(1.5, XR)) * 0.7 - rhZ) * (1 - Math.exp(-dt * 7));
+    rhZ += ((sz(tgtS, XR) - sz(MID, XR)) * 0.7 - rhZ) * (1 - Math.exp(-dt * 7));
     const w = slapW(t);
     if(S.right === 'pick') rigPick(t, rgN); else rigFinger(t, rgN, rhZ);
     let R = rgN;
@@ -1417,7 +1503,7 @@ const BS = {fov: 42, defView: 'player'};
   BS.frame = (t, pnow, dt) => {
     const C = curNotes(t);
     // 弦の光と揺れ
-    for(let s = 0; s < 4; s++){
+    for(let s = 0; s < NS; s++){
       const st = strings[s];
       const on = t >= st.at && t < st.end + 0.05;
       const k = on ? clamp(1 - (t - st.at) / Math.max(0.3, st.end - st.at + 0.05), 0.15, 1) : 0;
@@ -1444,7 +1530,7 @@ const BS = {fov: 42, defView: 'player'};
       if(ti < tags.length && d > 0.01 && tk !== tagKey){
         tagKey = tk;
         const tg = tags[ti++];
-        const txt = n.kind === 'ghost' ? '×' : n.lf ? String(n.lf) : '開放';
+        const txt = n.kind === 'ghost' ? '×' : n.lf ? String(n.lf) : cfg.kind === 'bass' ? '開放' : '0';
         tg.position.set(tA.x, tA.y + 0.014, tA.z - 0.011);
         SL(tg, txt, col, 0.0125, clamp(1.2 - q, 0.3, 1));
       }
@@ -1459,32 +1545,40 @@ const BS = {fov: 42, defView: 'player'};
 
   BS.lanes = t => {
     const {W, H} = laneCanvas();
-    const top = 18, rh = (H - top) / 4, lw = 60, hitX = lw + 40;
+    const nr = ROWS.length || 1, top = 18, rh = (H - top) / nr, lw = 60, hitX = lw + 40;
     const spb = GRID.length ? GRID[clamp(lb(GRID, t), 0, GRID.length - 1)].spb : 0.5;
-    const span = clamp(BEATS * spb * 1.6, 2.4, 6), pps = (W - hitX - 8) / span;
+    const gtr = cfg.kind !== 'bass';
+    let span = clamp(BEATS * spb * 1.6, 2.4, 6);
+    if(gtr) span = clamp((W - hitX - 8) * GAP / 58, 1.6, span);
+    const pps = (W - hitX - 8) / span;
     const X = x => hitX + (x - t) * pps;
-    for(let r = 0; r < 4; r++){
-      const s = 3 - r, y = top + r * rh + rh / 2;
+    ROWS.forEach((s, r) => {
+      const y = top + r * rh + rh / 2;
       lg.fillStyle = r % 2 ? '#14161c' : '#171a21'; lg.fillRect(0, top + r * rh, W, rh);
       lg.fillStyle = 'rgba(200,204,212,.35)'; lg.fillRect(lw, y, W - lw, s === 0 ? 2 : 1);
       lg.fillStyle = '#d9dde5'; lg.font = '700 13px ' + FONT; lg.textBaseline = 'middle';
-      lg.fillText(STR[s], 10, y); lg.fillStyle = '#7f8694'; lg.font = '500 11px ' + FONT; lg.fillText((4 - s) + '弦', 26, y);
-    }
+      lg.fillText(cfg.names[s], 10, y); lg.fillStyle = '#7f8694'; lg.font = '500 11px ' + FONT; lg.fillText((NS - s) + '弦', 26, y);
+    });
     lg.save(); lg.beginPath(); lg.rect(lw, 0, W - lw, H); lg.clip();
-    laneGrid(t, X, top, H, span, CHORDS);
-    const cw = clamp(pps * 0.12, 20, 30), h = clamp(rh - 6, 13, 20);
+    laneGrid(t, X, top, H, span, gtr ? null : CHORDS);
+    const cw = clamp(pps * 0.12, 20, 30), h = clamp(rh - 6, 13, 22);
     for(let i = lb(NOTES, t - 0.6); i < NOTES.length && NOTES[i].t < t + span; i++){
-      const n = NOTES[i], x = X(n.t), y = top + (3 - n.str) * rh + rh / 2;
+      const n = NOTES[i], r = ROWS.indexOf(n.str);
+      if(r < 0) continue;
+      const x = X(n.t), y = top + r * rh + rh / 2;
       const col = n.kind === 'ghost' ? '#aab1bd' : n.lf ? FC[n.lf] : '#f2f4f8';
       lg.globalAlpha = n.t + n.dur < t ? 0.3 : 1;
       if(n.kind !== 'ghost'){ lg.fillStyle = col; lg.globalAlpha *= 0.45; lg.fillRect(x, y - 2, Math.max(0, X(n.t + n.dur) - x - 3), 4); lg.globalAlpha = n.t + n.dur < t ? 0.3 : 1; }
       rr(x - cw / 2, y - h / 2, cw, h, 6);
       if(n.lf){ lg.fillStyle = col; lg.fill(); } else { lg.fillStyle = '#111318'; lg.fill(); lg.strokeStyle = col; lg.lineWidth = 2; lg.stroke(); }
-      lg.fillStyle = n.lf ? '#111' : col; lg.font = '700 ' + Math.min(12, h - 3) + 'px ' + FONT; lg.textAlign = 'center';
+      lg.fillStyle = n.lf ? '#111' : col; lg.font = '700 ' + Math.min(13, h - 3) + 'px ' + FONT; lg.textAlign = 'center';
       lg.fillText(n.kind === 'ghost' ? '×' : String(n.fret), x, y + 1);
       const mark = {h: 'h', p: 'p', s: 's', slidein: '/'}[n.kind];
       if(mark){ lg.fillStyle = '#ffd9b3'; lg.font = '700 11px ' + FONT; lg.fillText(mark, x - cw / 2 - 4, y - h / 2); }
-      if(n.rf){
+      if(gtr){
+        // ギターは音の名前（ドレミ）を横に
+        if(n.kind !== 'ghost'){ lg.fillStyle = '#ffffff'; lg.font = '700 ' + clamp(h - 5, 11, 14) + 'px ' + FONT; lg.textAlign = 'left'; lg.fillText(DOREMI[n.midi % 12], x + cw / 2 + 3, y + 1); }
+      } else if(n.rf){
         const rt = n.slap ? n.slap : S.right === 'pick' ? (n.pd === 'D' ? '↓' : '↑') : (n.rf === 'i' ? '人' : n.rf === 'm' ? '中' : '親');
         lg.fillStyle = n.slap ? (n.slap === 'T' ? FC.T : FC.i) : S.right === 'pick' ? '#ffd9b3' : FC[n.rf] || '#ccc'; lg.font = '700 ' + (n.slap ? 12 : 10) + 'px ' + FONT;
         lg.fillText(rt, x + cw / 2 + 6, y + h / 2 - 1);
@@ -1505,7 +1599,7 @@ const BS = {fov: 42, defView: 'player'};
     let html1 = '';
     if(now0){
       const n = now0;
-      const where = STR[n.str] + '弦（' + (4 - n.str) + '弦）' + (n.kind === 'ghost' ? '・触れるだけ' : n.fret ? '・' + n.fret + 'フレット' : '・開放');
+      const where = cfg.names[n.str] + '弦（' + (NS - n.str) + '弦）' + (n.kind === 'ghost' ? '・触れるだけ' : n.fret ? '・' + n.fret + 'フレット' : '・開放');
       const fin = n.kind === 'ghost' ? '' : n.lf ? n.lf + ' ' + FN[n.lf] : '押さえない';
       html1 = [(n === C.next ? 'つぎ：' : 'いま：') + where, noteName(n), fin].filter(Boolean).join('・');
     }
@@ -1529,7 +1623,12 @@ const BS = {fov: 42, defView: 'player'};
     $('#tTx').textContent = T0.tx;
     $('#tRight').textContent = tk ? '右手：' + BTECH[rightK].name + (S.right === 'pick' ? '（↓↑は下の帯にも表示）' : '（人＝人差し指・中＝中指）') : '';
   };
+  return BS;
 }
+// 楽器は選ばれたときに初めて作る
+const FRET = {};
+const fretMod = k => FRET[k] || (FRET[k] = makeFretted(FRETTED[k]));
+const instOK = (s, m) => { const i = s.inst || 'drums'; return i === m || (i === 'guitar' && (m === 'eg' || m === 'ag')); };
 
 /* ================= 音 ================= */
 let ctx = null, guideG, clickG, noiseBuf;
@@ -1576,7 +1675,7 @@ function bassTone(n, at){
   const dur = Math.max(0.05, (ghost ? 0.05 : n.dur) / S.rate);
   if(ghost){
     if(n.slap){ noise(at, 0.045, 'bandpass', 1800, 1.2, 0.5); tone(at, 180, 90, 0.05, 0.35); }
-    else { noise(at, 0.05, 'lowpass', 600, 1, 0.35); tone(at, OPEN[n.str] * 1.5, OPEN[n.str], 0.05, 0.25); }
+    else { noise(at, 0.05, 'lowpass', 600, 1, 0.35); tone(at, n.f0 * 1.5, n.f0, 0.05, 0.25); }
     return;
   }
   // スラップは明るい音と「バチッ」という当たりの音を足す
@@ -1594,10 +1693,33 @@ function bassTone(n, at){
   for(const [type, mul, lv] of [['sawtooth', 1, 0.55], ['sine', 1, 0.9], ['sine', 2, 0.25]]){
     const o = ctx.createOscillator(), og = ctx.createGain(); o.type = type; og.gain.value = lv;
     const f = n.f * mul;
-    if(n.kind === 'slidein' || n.kind === 's'){ const f0 = OPEN[n.str] * Math.pow(2, (n.from || 0) / 12) * mul; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f, at + Math.min(0.09, dur * 0.5)); }
+    if(n.kind === 'slidein' || n.kind === 's'){ const f0 = n.f0 * Math.pow(2, (n.from || 0) / 12) * mul; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f, at + Math.min(0.09, dur * 0.5)); }
     else o.frequency.setValueAtTime(f, at);
     o.connect(og); og.connect(fl); o.start(at); o.stop(at + dur + 0.2);
   }
+}
+// ギターの音：アコギは明るく長く響く・エレキはすっきりした音
+function guitarTone(n, at, cfg){
+  if(n.kind === 'ghost'){ noise(at, 0.04, 'bandpass', 1500, 1, 0.25); return; }
+  const ac = cfg.kind === 'ag', leg = n.kind === 'h' || n.kind === 'p' || n.kind === 's';
+  const dur = Math.max(0.08, n.dur / S.rate);
+  const g = ctx.createGain(), fl = ctx.createBiquadFilter();
+  fl.type = 'lowpass'; fl.Q.value = ac ? 0.8 : 1.5;
+  fl.frequency.setValueAtTime(ac ? 5200 : 3600, at); fl.frequency.exponentialRampToValueAtTime(ac ? 1500 : 1100, at + 0.6);
+  const peak = leg ? 0.2 : 0.32;
+  g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(peak, at + 0.004);
+  g.gain.exponentialRampToValueAtTime(peak * 0.3, at + Math.min(0.45, dur * 0.8 + 0.05));
+  g.gain.setTargetAtTime(0.0001, at + dur, ac ? 0.09 : 0.06);
+  fl.connect(g); g.connect(guideG);
+  const parts = ac ? [['triangle', 1, 0.75], ['sine', 2, 0.35], ['sine', 3, 0.16], ['sine', 4, 0.07]] : [['sawtooth', 1, 0.3], ['sine', 1, 0.65], ['sine', 2, 0.22]];
+  for(const [type, mul, lv] of parts){
+    const o = ctx.createOscillator(), og = ctx.createGain(); o.type = type; og.gain.value = lv;
+    const f = n.f * mul;
+    if(n.kind === 'slidein' || n.kind === 's'){ o.frequency.setValueAtTime(n.f0 * Math.pow(2, (n.from || 0) / 12) * mul, at); o.frequency.exponentialRampToValueAtTime(f, at + Math.min(0.09, dur * 0.5)); }
+    else o.frequency.setValueAtTime(f, at);
+    o.connect(og); og.connect(fl); o.start(at); o.stop(at + dur + 0.6);
+  }
+  if(!leg) noise(at, 0.012, 'highpass', 3000, 0.7, ac ? 0.1 : 0.05);
 }
 const click = (a, acc) => tone(a, acc ? 1700 : 1150, acc ? 1700 : 1150, 0.05, 0.5, 'square', clickG);
 const audio = new Audio();
@@ -1752,7 +1874,7 @@ function rebuild(){
 }
 async function loadSong(id){
   pause();
-  const list = SONGS.filter(s => (s.inst || 'drums') === MODE);
+  const list = SONGS.filter(s => instOK(s, MODE));
   CH = list.find(s => s.id === id) || list[0];
   if(!CH) return;
   store.set('song:' + MODE, CH.id);
@@ -1769,11 +1891,12 @@ async function loadSong(id){
 }
 async function setMode(m){
   pause();
-  MODE = m; MOD = m === 'bass' ? BS : DR;
+  MODE = m; MOD = m === 'drums' ? DR : fretMod(m);
+  if(m !== 'drums'){ S.right = store.get('right:' + m, m === 'bass' ? store.get('right', MOD.cfg.defRight) : MOD.cfg.defRight); $('#right').value = S.right; }
   document.body.dataset.mode = m;
   $$('#modes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
   store.set('mode', m);
-  const list = SONGS.filter(s => (s.inst || 'drums') === m);
+  const list = SONGS.filter(s => instOK(s, m));
   const sel = $('#song'); sel.textContent = '';
   for(const s of list){ const o = document.createElement('option'); o.value = s.id; o.textContent = s.title + (s.artist ? '／' + s.artist : ''); sel.append(o); }
   $('#views').textContent = '';
@@ -1918,7 +2041,7 @@ function hud(t, pnow){
   const ce = $('#count');
   if(S.playing && t < S.countEnd){ const k = Math.floor((t - S.countStart) / S.countSpb) + 1; const tx = String(clamp(k, 1, BEATS)); if(ce.textContent !== tx) ce.textContent = tx; }
   else if(ce.textContent) ce.textContent = '';
-  if(MODE === 'bass' && pnow - lastCard > 90){ lastCard = pnow; BS.techCard(t, pnow); }
+  if(MODE !== 'drums' && pnow - lastCard > 90){ lastCard = pnow; MOD.techCard(t, pnow); }
 }
 function showResult(){
   const r = S.res, el = $('#result');
@@ -1995,7 +2118,7 @@ $('#look').oninput = e => { S.look = +e.target.value / 10; $('#lookV').textConte
 $('#sticks').onchange = e => { S.sticks = e.target.checked; store.set('sticks', S.sticks); };
 $('#hands').onchange = e => { S.hands = e.target.checked; store.set('hands', S.hands); };
 $('#texts').onchange = e => { S.texts = e.target.checked; store.set('texts', S.texts); $('#app').classList.toggle('texts', S.texts); };
-$('#right').onchange = e => { S.right = e.target.value; store.set('right', S.right); };
+$('#right').onchange = e => { S.right = e.target.value; store.set('right:' + MODE, S.right); };
 $$('[data-adj]').forEach(b => b.onclick = () => {
   S.adj = Math.round((S.adj + +b.dataset.adj) * 100) / 100; store.set('adj:' + CH.id, S.adj); rebuild();
 });
@@ -2021,8 +2144,9 @@ $('#song').onchange = e => loadSong(e.target.value);
   S.hands = store.get('hands', true); $('#hands').checked = S.hands;
   S.texts = store.get('texts', false); $('#texts').checked = S.texts; $('#app').classList.toggle('texts', S.texts);
   S.right = store.get('right', 'finger'); $('#right').value = S.right;
-  const want = location.hash === '#bass' ? 'bass' : location.hash === '#drums' ? 'drums' : store.get('mode', 'drums');
-  await setMode(SONGS.some(s => (s.inst || 'drums') === want) ? want : 'drums');
+  const HM = {'#bass': 'bass', '#drums': 'drums', '#electric': 'eg', '#eg': 'eg', '#acoustic': 'ag', '#ag': 'ag'};
+  const want = HM[location.hash] || store.get('mode', 'drums');
+  await setMode(SONGS.some(s => instOK(s, want)) ? want : 'drums');
 })();
 requestAnimationFrame(frame);
 }
