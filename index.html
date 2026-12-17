@@ -341,17 +341,27 @@ function buildDrums(c, adj){
     return cache[name] = {div, per, rows, nb: Math.max(1, Math.ceil(len / per))};
   };
   const notes = [], secs = [], grid = [];
-  let tm = (c.offset || 0) + adj, bar = 0;
+  // 時刻表 tmap（[小節番号, 曲の頭からの秒] の並び）があれば、人の演奏の揺れに合わせて小節の位置を時刻にする
+  const tmap = Array.isArray(c.tmap) && c.tmap.length > 1 ? c.tmap : null, T0 = (c.offset || 0) + adj;
+  const at = p => {
+    let i = 0;
+    while(i < tmap.length - 2 && p > tmap[i + 1][0]) i++;
+    const [b0, t0] = tmap[i], [b1, t1] = tmap[i + 1];
+    return T0 + t0 + (p - b0) * (t1 - t0) / (b1 - b0);
+  };
+  let tm = tmap ? at(1) : T0, bar = 0;
   (c.sections || []).forEach((s, si) => {
-    const bpm = s.bpm || c.bpm || 120, spb = 60 / bpm, bars = s.bars || 1;
+    const bpm = s.bpm || c.bpm || 120, bars = s.bars || 1;
+    let spb = 60 / bpm;
     const P = parse(s.pattern), F = parse(s.first), La = parse(s.last);
     const start = tm;
     for(let b = 0; b < bars; b++){
       let pat = P, pb = P ? b % P.nb : 0;
       if(F && b < F.nb){ pat = F; pb = b; }
       if(La && b >= bars - La.nb){ pat = La; pb = b - (bars - La.nb); }
-      const b0 = tm + b * beats * spb;
-      for(let k = 0; k < beats; k++) grid.push({t: b0 + k * spb, k, bar: bar + b + 1, si, spb});
+      const bn = bar + b + 1, b0 = tmap ? at(bn) : tm + b * beats * spb;
+      if(tmap) spb = (at(bn + 1) - b0) / beats;
+      for(let k = 0; k < beats; k++) grid.push({t: b0 + k * spb, k, bar: bn, si, spb});
       if(!pat) continue;
       for(const key in pat.rows){
         const row = pat.rows[key], inst = INST[key];
@@ -368,8 +378,8 @@ function buildDrums(c, adj){
         }
       }
     }
-    tm += bars * beats * spb;
-    secs.push({name: s.name || ('区間' + (si + 1)), start, end: tm, bpm, spb, bar0: bar + 1, bars});
+    tm = tmap ? at(bar + bars + 1) : tm + bars * beats * spb;
+    secs.push({name: s.name || ('区間' + (si + 1)), start, end: tm, bpm, spb: 60 / bpm, bar0: bar + 1, bars});
     bar += bars;
   });
   notes.sort((a, b) => a.t - b.t);
@@ -2000,6 +2010,8 @@ function srcUI(){
     else note = (CH.yt.note || 'YouTube の動画を左下に小さく出して、曲を小さい音で流します。') + (CH.yt.measured ? '' : '　曲と輪がずれたら、下の「拍に合わせてタップ」で合わせてください。');
     if(YT.st === 'fail' || YT.err){ box.hidden = true; S.guide = true; $('#guide').checked = true; }
   } else if(CH && CH.yt) note = 'この曲は YouTube の曲を流せます（上で「YouTube の曲」を選ぶ）。';
+  // 録音ファイルを用意してある曲は、それを選ぶと広告や読みこみ待ちなしで合う
+  if(CH && CH.rec && SRCK !== 'file') note = (note ? note + '　' : '') + CH.rec.note;
   $('#srcNote').textContent = note;
 }
 const adjKey = () => 'adj:' + CH.id + (SRCK === 'yt' ? ':yt' : '');
