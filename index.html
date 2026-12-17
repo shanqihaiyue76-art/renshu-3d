@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ドラム・ベース・ギター練習3D</title>
-<meta name="claude:search" content="ドラム・ベース・ギターの練習アプリ。3Dで描いた電子ドラム・4弦ベース・エレキギター・アコースティックギターを見ながら曲を流すと、次にどこを、どの手足や指で叩く・押さえる・弾くかが色の輪と数字で前もって分かる。弦楽器では透明な左右の手が押さえ方と弾き方を見せる。ギターには子ども向けの単音の曲（ドレミファソラシド・きらきら星など）があり、下の帯に押さえるフレットとドレミが出る。速さを落とした練習や区間のくり返しもできる。">
+<meta name="claude:search" content="ドラム・ベース・ギターの練習アプリ。3Dで描いた電子ドラム・4弦ベース・エレキギター・アコースティックギターを見ながら、本物の曲（YouTube の動画や手持ちの音源）を小さい音で流して一緒に演奏すると、次にどこを、どの手足や指で叩く・押さえる・弾くかが色の輪と数字で前もって分かる。弦楽器では透明な左右の手が押さえ方と弾き方を見せる。ギターには子ども向けの単音の曲があり、下の帯に押さえるフレットとドレミが出る。速さを落とした練習や区間のくり返し、拍に合わせたタップでのずれ合わせもできる。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
@@ -54,6 +54,11 @@ button[aria-pressed=true]{background:#3b2a17;border-color:var(--R);color:#ffd9b3
 @keyframes pop{0%{opacity:0;transform:translate(-50%,8px) scale(.9)}15%{opacity:1;transform:translate(-50%,0) scale(1.06)}100%{opacity:0;transform:translate(-50%,-16px)}}
 #result{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(14,15,19,.92);border:1px solid var(--line);border-radius:16px;padding:18px 22px;min-width:min(340px,90%);text-align:center}
 #result b{font-size:22px;display:block;margin-bottom:6px}
+#ytBox{position:absolute;left:12px;bottom:12px;width:clamp(150px,26%,260px);aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;box-shadow:0 6px 24px rgba(0,0,0,.55);z-index:2}
+#ytBox iframe{display:block;width:100%;height:100%;border:0}
+#ytHint{position:absolute;left:0;right:0;bottom:0;margin:0;padding:4px 8px;background:rgba(8,9,12,.82);font-size:12px;line-height:1.4;pointer-events:none}
+#ytHint[hidden]{display:none}
+#app.texts .legend{left:auto;right:12px}
 #lanes{display:block;width:100%;height:132px;background:#111318;border-top:1px solid var(--line)}
 footer{display:flex;align-items:center;gap:8px 10px;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line);flex-wrap:wrap}
 #play{min-width:104px;font-weight:700;background:var(--R);color:#1d1005;border:0;font-size:17px}
@@ -82,6 +87,7 @@ output{font-variant-numeric:tabular-nums;min-width:3.2em}
   #lanes{height:116px}input[type=range]{width:90px}.legend{font-size:12px;gap:2px 10px}.legend em{display:none}
   #views{top:auto;bottom:8px;right:8px;left:8px;max-width:none;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}#views button{flex:0 0 auto;min-height:36px;padding:4px 10px;font-size:13px}
   .legend{bottom:56px}#tech{font-size:13px;padding:8px 10px}#tNow{font-size:14px}
+  #ytBox{left:8px;top:8px;bottom:auto;width:clamp(120px,36%,180px)}
   h1{display:none}#modes button{min-width:64px}
 }
 @media (max-height:520px){
@@ -91,6 +97,7 @@ output{font-variant-numeric:tabular-nums;min-width:3.2em}
   footer{flex-wrap:nowrap;padding:4px 8px;gap:6px}#time{display:none}footer button{min-height:38px;padding:6px 10px}#play{min-width:76px}
   .legend{font-size:12px;padding:4px 8px;gap:2px 10px;bottom:8px}.legend .dbl,.legend em{display:none}
   #views{top:8px;bottom:auto}#views button{min-height:34px;padding:4px 10px;font-size:13px}
+  #ytBox{left:8px;bottom:8px;width:clamp(120px,22%,190px)}
   #tech{padding:6px 10px;font-size:12px;width:min(330px,calc(100% - 24px))}#tTx,#tRight{display:none}
   #panel{bottom:56px;max-height:calc(100vh - 70px)}
 }
@@ -137,6 +144,7 @@ output{font-variant-numeric:tabular-nums;min-width:3.2em}
     <div id="count"></div>
     <div id="judge"></div>
     <div id="result" hidden></div>
+    <div id="ytBox" hidden><div id="ytP"></div><p id="ytHint" hidden></p></div>
   </main>
   <canvas id="lanes" aria-label="これから弾く順番"></canvas>
   <footer>
@@ -152,6 +160,10 @@ output{font-variant-numeric:tabular-nums;min-width:3.2em}
 <aside id="panel" hidden>
   <button class="close" id="closeP">閉じる</button>
   <h2>曲の音源</h2>
+  <div class="row">鳴らす音
+    <select id="src" aria-label="鳴らす音源"><option value="yt">YouTube の曲</option><option value="file">自分の音源ファイル</option><option value="none">なし（ガイドの音だけ）</option></select>
+  </div>
+  <small id="srcNote"></small>
   <div class="row"><button id="pick">音源ファイルを選ぶ</button><button id="unpick" hidden>外す</button></div>
   <small id="audioName">音源なし（ガイドの音で練習できます）</small>
   <small>手持ちの mp3・m4a・wav を選ぶと、その曲に合わせて譜面が動きます。ファイルはこの端末の中だけで使い、どこにも送りません。</small>
@@ -166,7 +178,8 @@ output{font-variant-numeric:tabular-nums;min-width:3.2em}
   </div>
 
   <h2>音</h2>
-  <label class="rng">音楽の音量 <input id="volM" type="range" min="0" max="100" value="90"></label>
+  <label class="rng">曲の音量 <input id="volM" type="range" min="0" max="100" value="35"><output id="volMV">35%</output></label>
+  <small id="iosVol" hidden>iPhone・iPad では YouTube の音量はここでは変わりません。本体の音量ボタンで小さくしてください。</small>
   <label class="rng">ガイドの音量 <input id="volG" type="range" min="0" max="100" value="70"></label>
   <label class="ck"><input id="guide" type="checkbox" checked>ガイドの音（太鼓・ベース）を鳴らす</label>
   <div class="row">メトロノーム
@@ -181,6 +194,8 @@ output{font-variant-numeric:tabular-nums;min-width:3.2em}
   <h2>ずれ補正（音と輪がずれるとき）</h2>
   <div class="row"><button data-adj="-0.1">−0.1</button><button data-adj="-0.01">−0.01</button><span id="adjV">±0.00秒</span><button data-adj="0.01">＋0.01</button><button data-adj="0.1">＋0.1</button></div>
   <small>輪が音より早く閉じるなら ＋、遅いなら − に動かします。</small>
+  <div class="row"><button id="tapSync">拍に合わせてタップ</button><span id="tapV"></span></div>
+  <small>曲を流しながら、拍（「1、2、3、4」）に合わせて6回以上押すと、輪を曲に合わせます。</small>
   <div class="row dr-only"><button id="autoAdj" disabled>叩いた平均のずれで直す</button></div>
 
   <div class="dr-only">
@@ -1636,10 +1651,13 @@ function ensureCtx(){
   if(!ctx){
     const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
     ctx = new AC();
+    // iPhone の消音スイッチが入っていても鳴るようにする（Safari 17 以降）
+    try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
     guideG = ctx.createGain(); guideG.connect(ctx.destination);
     clickG = ctx.createGain(); clickG.gain.value = 0.5; clickG.connect(ctx.destination);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1.6, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    try{ const ms = ctx.createMediaElementSource(audio); mGain = ctx.createGain(); ms.connect(mGain); mGain.connect(ctx.destination); }catch(e){ mGain = null; }
     setVol();
   }
   if(ctx.state === 'suspended') ctx.resume();
@@ -1724,15 +1742,69 @@ function guitarTone(n, at, cfg){
 const click = (a, acc) => tone(a, acc ? 1700 : 1150, acc ? 1700 : 1150, 0.05, 0.5, 'square', clickG);
 const audio = new Audio();
 audio.preload = 'auto'; audio.preservesPitch = true; audio.mozPreservesPitch = true; audio.webkitPreservesPitch = true;
-let hasAudio = false, audioURL = null;
+let hasAudio = false, audioURL = null, mGain = null;
+const IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function setVol(){
-  audio.volume = +$('#volM').value / 100;
+  const v = +$('#volM').value / 100;
+  // iPhone では audio.volume が効かないので、曲の音も Web Audio の音量つまみを通す
+  if(mGain){ audio.volume = 1; mGain.gain.value = v; } else audio.volume = v;
+  if(YT.ready) try{ YT.p.setVolume(Math.round(v * 100)); }catch(e){}
   if(guideG) guideG.gain.value = +$('#volG').value / 100 * 0.9;
+  $('#volMV').textContent = Math.round(v * 100) + '%';
+}
+audio.addEventListener('waiting', () => { S.mWait = true; });
+audio.addEventListener('playing', () => { S.mWait = false; });
+
+/* ================= YouTube（曲の音を YouTube の動画から鳴らす） ================= */
+const YT = {st: '', p: null, ready: false, id: '', state: -1, err: 0, rates: [], waitT: 0};
+function ytApi(){
+  if(YT.st) return;
+  YT.st = 'loading';
+  window.onYouTubeIframeAPIReady = () => { YT.st = 'ok'; ytMake(); };
+  const s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = () => { YT.st = 'fail'; srcUI(); };
+  document.head.append(s);
+  setTimeout(() => { if(YT.st === 'loading'){ YT.st = 'fail'; srcUI(); } }, 12000);
+}
+function ytMake(){
+  if(YT.st !== 'ok' || YT.p || !YT.id) return;
+  YT.p = new window.YT.Player('ytP', {
+    width: '100%', height: '100%', videoId: YT.id,
+    playerVars: {playsinline: 1, rel: 0, fs: 0, modestbranding: 1, origin: location.origin},
+    events: {
+      onReady: () => {
+        YT.ready = true;
+        try{ const vd = YT.p.getVideoData(); if(vd && vd.video_id && vd.video_id !== YT.id) YT.p.cueVideoById(YT.id); }catch(e){}
+        try{ YT.rates = YT.p.getAvailablePlaybackRates() || []; }catch(e){}
+        setVol(); setRate(S.rate); srcUI(); renderSecs();
+      },
+      onStateChange: e => ytState(e.data),
+      onPlaybackRateChange: e => { if(SRCK === 'yt' && Math.abs(e.data - S.rate) > 0.001) setRate(e.data, true); },
+      onError: e => { YT.err = e.data || 1; if(S.playing && SRCK === 'yt') pause(); srcUI(); }
+    }
+  });
+}
+function ytCue(id){
+  if(YT.id === id && YT.p) return;
+  YT.id = id; YT.err = 0;
+  if(YT.p && YT.ready){ try{ YT.p.cueVideoById(id); }catch(e){} }
+  else { ytApi(); ytMake(); }
+}
+function ytState(s){
+  YT.state = s;
+  if(SRCK !== 'yt') return;
+  if(s === 1){
+    $('#ytHint').hidden = true;
+    if(!S.playing) follow();            // 動画の ▶ を直接押したときも、譜面がついてくる
+  } else if((s === 2 || s === 0) && S.playing && S.mediaOn && !S.mFresh){
+    pause();                            // 動画の側で止めたら、アプリも止める
+  }
 }
 
 /* ================= 状態・再生 ================= */
 const S = {
-  playing: false, t: 0, rate: 1, base: 0, perf0: 0, mediaOn: false, mStart: 0, lastMt: -1, lastMtPerf: 0,
+  playing: false, t: 0, rate: 1, base: 0, perf0: 0, mediaOn: false, mFresh: false, mWait: false, mt0: 0, lastMt: -1, lastMtPerf: 0, lastOut: -1e9,
   countStart: 0, countEnd: -1e9, countSpb: 0.5, look: 1.3, guide: true, metro: 'count', sticks: true, hands: true, texts: false, right: 'finger',
   loop: false, loopSec: 0, adj: 0, pi: 0, mi: 0, judge: false,
   res: {p: 0, g: 0, m: 0, sum: 0, cnt: 0}
@@ -1740,26 +1812,61 @@ const S = {
 let MODE = 'drums', MOD = DR, view = 'photo';
 let SONGS = [], CH = null, NOTES = [], SECS = [], GRID = [], CHORDS = [], END = 0, BEATS = 4;
 let schedT = -1e9;
-const total = () => Math.max(END + 0.6, hasAudio && isFinite(audio.duration) ? audio.duration : 0);
+let SRCK = 'none';   // 鳴らす音: 'yt'（YouTube）・'file'（自分のファイル）・'none'（ガイドの音だけ）
+// いま鳴らせる曲の音（file か yt）。どちらも無ければ null
+const MED = {
+  on(){ return SRCK === 'file' ? hasAudio : SRCK === 'yt' ? !!(YT.ready && !YT.err) : false; },
+  time(){ if(SRCK === 'file') return audio.currentTime; try{ return YT.p.getCurrentTime() || 0; }catch(e){ return 0; } },
+  running(){ return SRCK === 'file' ? !audio.paused && !S.mWait : YT.state === 1; },
+  play(x){
+    if(SRCK === 'file'){ audio.currentTime = x; audio.play().catch(() => {}); }
+    else { try{ YT.p.seekTo(x, true); YT.p.playVideo(); }catch(e){} YT.waitT = performance.now(); }
+  },
+  seek(x){ if(SRCK === 'file') audio.currentTime = x; else try{ YT.p.seekTo(x, true); }catch(e){} },
+  pause(){ audio.pause(); if(YT.ready) try{ YT.p.pauseVideo(); }catch(e){} },
+  rate(r){ audio.playbackRate = r; if(YT.ready && SRCK === 'yt') try{ YT.p.setPlaybackRate(r); }catch(e){} }
+};
+const total = () => Math.max(END + (SRCK === 'yt' ? 2 : 0.6), SRCK === 'file' && hasAudio && isFinite(audio.duration) ? audio.duration : 0);
 const secIdx = t => { let i = 0; for(let k = 0; k < SECS.length; k++) if(SECS[k].start <= t + 1e-6) i = k; return i; };
 
+// 時計：曲の音があるときは、その再生位置について行く（ゆっくり寄せて、ずれが大きいときだけ跳ぶ）
 function now(){
   if(!S.playing) return S.t;
   const p = performance.now();
+  let out;
   if(S.mediaOn){
-    const mt = audio.currentTime;
-    if(mt !== S.lastMt){ S.lastMt = mt; S.lastMtPerf = p; }
-    let est = mt + Math.min(0.3, (p - S.lastMtPerf) / 1000) * S.rate;
-    if(est < S.t && S.t - est < 0.12) est = S.t;
-    return est;
+    const mt = MED.time(), run = MED.running();
+    // 曲の音が終わっている（ファイルより譜面が長い等）ときは、アプリの時計だけで進める
+    if(S.mFresh && (SRCK === 'file' ? audio.ended || (isFinite(audio.duration) && S.mt0 >= audio.duration - 0.05) : YT.state === 0)){ S.mediaOn = false; S.perf0 = p; return S.lastOut = Math.max(S.lastOut, S.base); }
+    if(S.mFresh){
+      // 曲が実際に進み始めるまでは止めて待つ（スマホで YouTube が始まるのを待つ間も、譜面が先に行かない）
+      if(run && Math.abs(mt - S.mt0) > 1e-4){ S.mFresh = false; S.base = mt; S.perf0 = p; S.lastMt = mt; S.lastMtPerf = p; }
+      else { S.perf0 = p; return S.lastOut = Math.max(S.lastOut, S.base); }
+    } else if(mt !== S.lastMt){
+      const est = S.base + (p - S.perf0) / 1000 * S.rate, err = mt - est;
+      if(Math.abs(err) > 0.25){ S.base = mt; S.perf0 = p; } else S.base += err * 0.12;
+      S.lastMt = mt; S.lastMtPerf = p;
+    } else if(!run || p - S.lastMtPerf > (SRCK === 'yt' ? 700 : 350)){
+      S.perf0 = p; S.base = S.lastOut; return S.lastOut;   // 読み込み中・広告などで曲が止まっている
+    }
   }
-  return S.base + (p - S.perf0) / 1000 * S.rate;
+  out = S.base + (p - S.perf0) / 1000 * S.rate;
+  if(out < S.lastOut && S.lastOut - out < 0.06) out = S.lastOut;
+  return S.lastOut = out;
 }
 function resetPointers(t){ S.pi = lb(NOTES, t); S.mi = lb(NOTES, t); schedT = t - 0.0001; }
 
+function startMedia(x){
+  S.mediaOn = true; S.mFresh = true; S.mt0 = x; S.lastMt = -1; S.lastMtPerf = performance.now();
+  MED.rate(S.rate); MED.play(x);
+}
 function play(){
   ensureCtx();
   $('#result').hidden = true;
+  if(SRCK === 'yt' && !MED.on() && YT.st !== 'fail' && !YT.err){
+    $('#ytHint').textContent = 'YouTube を読みこみ中です。少し待ってから、もう一度押してください';
+    $('#ytHint').hidden = false; ytApi(); return;
+  }
   let st = S.t;
   if(st >= total() - 0.1) st = SECS.length ? SECS[0].start : 0;
   if(S.loop && SECS[S.loopSec] && (st < SECS[S.loopSec].start || st >= SECS[S.loopSec].end)) st = SECS[S.loopSec].start;
@@ -1767,49 +1874,55 @@ function play(){
   for(let i = Math.min(gi, GRID.length - 1); i >= 0; i--) if(GRID[i].k === 0 && GRID[i].t <= st + 0.001){ st = GRID[i].t; break; }
   const spb = GRID.length ? GRID[Math.max(0, Math.min(gi, GRID.length - 1))].spb : 0.5;
   const cnt = S.metro === 'off' ? 0 : BEATS * spb;
-  S.playing = true; S.base = st - cnt; S.perf0 = performance.now(); S.t = S.base;
-  S.countStart = S.base; S.countEnd = cnt ? st : -1e9; S.countSpb = spb;
+  S.playing = true; S.base = st - cnt; S.perf0 = performance.now(); S.lastOut = -1e9;
+  S.countStart = st - cnt; S.countEnd = cnt ? st : -1e9; S.countSpb = spb;
   S.res = {p: 0, g: 0, m: 0, sum: 0, cnt: 0};
   for(const n of NOTES) n.j = null;
+  S.mediaOn = false;
+  // 曲の音は押した瞬間に鳴らし始める（カウントの間も曲が流れる。スマホは押した瞬間でないと鳴らせない）
+  if(MED.on()){ S.base = Math.max(0, S.base); startMedia(S.base); }
+  S.t = S.base;
   resetPointers(S.base);
-  S.mediaOn = false; S.mStart = Math.max(0, st);
-  if(hasAudio){
-    audio.playbackRate = S.rate;
-    if(!cnt && st >= 0){ audio.currentTime = st; audio.play().catch(() => {}); S.mediaOn = true; S.lastMt = -1; }
-    else {
-      audio.muted = true;
-      const pr = audio.play();
-      const done = () => { if(!S.mediaOn){ audio.pause(); audio.currentTime = S.mStart; } audio.muted = false; };
-      if(pr && pr.then) pr.then(done).catch(() => { audio.muted = false; }); else done();
-    }
-  }
+  uiPlay();
+}
+// 動画の側で再生されたとき、そこから譜面を動かす
+function follow(){
+  if(S.playing || !MED.on()) return;
+  ensureCtx();
+  $('#result').hidden = true;
+  const x = MED.time();
+  S.playing = true; S.base = x; S.perf0 = performance.now(); S.lastOut = -1e9; S.t = x;
+  S.countEnd = -1e9; S.res = {p: 0, g: 0, m: 0, sum: 0, cnt: 0};
+  for(const n of NOTES) n.j = null;
+  S.mediaOn = true; S.mFresh = false; S.lastMt = x; S.lastMtPerf = performance.now();
+  resetPointers(x);
   uiPlay();
 }
 function pause(){
   if(!S.playing) return;
-  S.t = now(); S.playing = false; S.mediaOn = false; audio.pause();
-  $('#count').textContent = '';
+  S.t = now(); S.playing = false; S.mediaOn = false; MED.pause();
+  $('#count').textContent = ''; $('#ytHint').hidden = true;
   uiPlay();
 }
 function seek(x){
   x = clamp(x, Math.min(0, SECS[0] ? SECS[0].start : 0), total());
+  if(S.playing && MED.on()) x = Math.max(0, x);
   S.t = x;
   if(S.playing){
-    S.base = x; S.perf0 = performance.now(); S.countEnd = -1e9; $('#count').textContent = '';
-    if(hasAudio){
-      S.mStart = Math.max(0, x);
-      audio.currentTime = S.mStart;
-      if(x >= 0){ if(audio.paused) audio.play().catch(() => {}); S.mediaOn = true; S.lastMt = -1; }
-      else { audio.pause(); S.mediaOn = false; }
-    }
+    S.base = x; S.perf0 = performance.now(); S.lastOut = -1e9; S.countEnd = -1e9; $('#count').textContent = '';
+    if(MED.on()){ S.mediaOn = true; S.mFresh = true; S.mt0 = x; S.lastMt = -1; S.lastMtPerf = performance.now(); MED.seek(x); if(SRCK === 'file' && audio.paused) audio.play().catch(() => {}); }
   }
   resetPointers(x);
 }
-function setRate(r){
-  if(S.playing){ const t = now(); S.base = t; S.perf0 = performance.now(); S.t = t; }
-  S.rate = r; audio.playbackRate = r;
+function setRate(r, fromYT){
+  const want = r;
+  // YouTube は決まった速さ（0.5・0.75・1 など）しか選べないので、いちばん近い速さにそろえる
+  if(SRCK === 'yt' && YT.ready && !fromYT && YT.rates.length) r = YT.rates.filter(v => v >= 0.25 && v <= 1).reduce((a, b) => Math.abs(b - r) < Math.abs(a - r) ? b : a, 1);
+  if(S.playing){ const t = now(); S.base = t; S.perf0 = performance.now(); S.t = t; S.lastOut = t; }
+  S.rate = r; MED.rate(r);
   $('#speedV').textContent = Math.round(r * 100) + '%';
-  store.set('rate', r);
+  $('#speed').value = Math.round(r * 100);
+  if(!fromYT && r === want) store.set('rate', r);
 }
 setInterval(() => {
   if(!S.playing || !ctx) return;
@@ -1845,22 +1958,56 @@ function setAudio(blob, name){
   if(audioURL){ URL.revokeObjectURL(audioURL); audioURL = null; }
   if(blob){
     audioURL = URL.createObjectURL(blob); audio.src = audioURL; hasAudio = true;
-    $('#audioName').textContent = '音源：' + name;
-    S.guide = false;
+    $('#audioName').textContent = '音源ファイル：' + name;
   } else {
     audio.removeAttribute('src'); audio.load(); hasAudio = false;
-    $('#audioName').textContent = '音源なし（ガイドの音で練習できます）';
-    S.guide = true;
+    $('#audioName').textContent = '音源ファイルは選んでいません';
   }
-  $('#guide').checked = S.guide;
   $('#unpick').hidden = !blob;
   renderSecs();
 }
+// 曲ごとに鳴らす音を決める（選んだもの → 自分のファイル → YouTube → ガイドだけ）
+let SAVED = null;
+function pickSrc(){
+  let k = store.get('src:' + CH.id, '');
+  if(k === 'file' && !SAVED) k = '';
+  if(k === 'yt' && !CH.yt) k = '';
+  if(!k) k = SAVED ? 'file' : CH.yt ? 'yt' : 'none';
+  return k;
+}
+function setSrc(k){
+  pause();
+  const prev = SRCK; SRCK = k;
+  setAudio(k === 'file' && SAVED ? SAVED.blob : null, SAVED ? SAVED.name : '');
+  if(k === 'yt') ytCue(CH.yt.id);
+  else if(YT.ready) try{ YT.p.pauseVideo(); }catch(e){}
+  S.guide = k === 'none'; $('#guide').checked = S.guide;
+  S.adj = store.get(adjKey(), 0);
+  if(prev !== k || k === 'yt') rebuild();
+  setRate(k === 'yt' ? S.rate : store.get('rate', 1));
+  srcUI();
+}
+function srcUI(){
+  const sel = $('#src');
+  sel.querySelector('[value=yt]').disabled = !(CH && CH.yt);
+  sel.querySelector('[value=file]').disabled = !SAVED;
+  sel.value = SRCK;
+  const box = $('#ytBox'); box.hidden = SRCK !== 'yt';
+  let note = '';
+  if(SRCK === 'yt'){
+    if(YT.st === 'fail') note = 'YouTube を読みこめませんでした。claude.ai の中では YouTube が開けないので、公開URL（shanqihaiyue76-art.github.io/renshu-3d）で開いてください。';
+    else if(YT.err) note = 'この動画はここでは再生できません（YouTube の設定）。ガイドの音か、自分の音源ファイルで練習してください。';
+    else note = (CH.yt.note || 'YouTube の動画を左下に小さく出して、曲を小さい音で流します。') + (CH.yt.measured ? '' : '　曲と輪がずれたら、下の「拍に合わせてタップ」で合わせてください。');
+    if(YT.st === 'fail' || YT.err){ box.hidden = true; S.guide = true; $('#guide').checked = true; }
+  } else if(CH && CH.yt) note = 'この曲は YouTube の曲を流せます（上で「YouTube の曲」を選ぶ）。';
+  $('#srcNote').textContent = note;
+}
+const adjKey = () => 'adj:' + CH.id + (SRCK === 'yt' ? ':yt' : '');
 audio.addEventListener('loadedmetadata', renderSecs);
 
 function rebuild(){
   try{
-    const b = MOD.build(CH, S.adj);
+    const b = MOD.build(SRCK === 'yt' && CH.yt && CH.yt.offset != null ? Object.assign({}, CH, {offset: CH.yt.offset}) : CH, S.adj);
     NOTES = b.notes; SECS = b.secs; GRID = b.grid; END = b.end; BEATS = b.beats; CHORDS = b.chords || [];
   }catch(err){
     NOTES = []; SECS = []; GRID = []; END = 0; CHORDS = [];
@@ -1878,7 +2025,9 @@ async function loadSong(id){
   CH = list.find(s => s.id === id) || list[0];
   if(!CH) return;
   store.set('song:' + MODE, CH.id);
-  S.adj = store.get('adj:' + CH.id, 0);
+  SAVED = await IDB.get('a:' + CH.id);
+  SRCK = pickSrc();
+  S.adj = store.get(adjKey(), 0);
   S.t = 0; S.loopSec = 0;
   if(CH.tech){ DR.tech.hand = CH.tech.hand || '1振り2打'; DR.tech.foot = CH.tech.foot || '1踏み2打'; }
   rebuild();
@@ -1886,12 +2035,12 @@ async function loadSong(id){
   resetPointers(S.t);
   $('#about').textContent = [CH.title + (CH.artist ? '（' + CH.artist + '）' : ''), CH.about || '', MOD.about(CH, NOTES) + '・' + SECS.length + '区間'].filter(Boolean).join('　');
   $('#result').hidden = true;
-  const saved = await IDB.get('a:' + CH.id);
-  setAudio(saved ? saved.blob : null, saved ? saved.name : '');
+  setSrc(SRCK);
 }
 async function setMode(m){
   pause();
   MODE = m; MOD = m === 'drums' ? DR : fretMod(m);
+  NOTES = []; SECS = []; GRID = []; CHORDS = []; MOD.setup(NOTES);   // 前の楽器の譜面を、新しい楽器の描き方で描かない
   if(m !== 'drums'){ S.right = store.get('right:' + m, m === 'bass' ? store.get('right', MOD.cfg.defRight) : MOD.cfg.defRight); $('#right').value = S.right; }
   document.body.dataset.mode = m;
   $$('#modes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
@@ -2062,7 +2211,10 @@ function frame(){
   let t = S.playing ? now() : S.t;
   S.t = t;
   if(S.playing){
-    if(hasAudio && !S.mediaOn && t >= S.mStart - 0.005){ audio.currentTime = S.mStart; audio.muted = false; audio.play().catch(() => {}); S.mediaOn = true; S.lastMt = -1; }
+    if(SRCK === 'yt' && S.mFresh && YT.state !== 1 && YT.state !== 3 && pnow - YT.waitT > 1800 && $('#ytHint').hidden){
+      $('#ytHint').textContent = 'スマホでは最初の1回だけ、この動画の ▶ を押してください';
+      $('#ytHint').hidden = false;
+    }
     if(S.loop && SECS[S.loopSec] && t >= SECS[S.loopSec].end){
       const s = SECS[S.loopSec]; for(const n of NOTES) if(n.t >= s.start - 0.2 && n.t < s.end) n.j = null;
       seek(s.start); t = S.t;
@@ -2107,10 +2259,29 @@ $('#closeP').onclick = () => togglePanel(false);
 $('#pick').onclick = () => $('#file').click();
 $('#file').onchange = e => {
   const f = e.target.files && e.target.files[0]; if(!f) return;
-  pause(); setAudio(f, f.name); IDB.put('a:' + CH.id, {blob: f, name: f.name}); e.target.value = '';
+  SAVED = {blob: f, name: f.name}; IDB.put('a:' + CH.id, SAVED); e.target.value = '';
+  store.set('src:' + CH.id, 'file'); setSrc('file');
 };
-$('#unpick').onclick = () => { pause(); IDB.del('a:' + CH.id); setAudio(null); };
-$('#volM').oninput = () => { setVol(); store.set('volM', +$('#volM').value); };
+$('#unpick').onclick = () => { IDB.del('a:' + CH.id); SAVED = null; store.set('src:' + CH.id, ''); setSrc(pickSrc()); };
+$('#src').onchange = e => { store.set('src:' + CH.id, e.target.value); setSrc(e.target.value); };
+$('#volM').oninput = () => { setVol(); store.set('volM2', +$('#volM').value); };
+// 拍に合わせてタップ：押した時刻といちばん近い拍とのずれの中央値だけ、譜面を動かす
+{
+  let taps = [];
+  $('#tapSync').onclick = () => {
+    if(!S.playing){ $('#tapV').textContent = '曲を流しながら押してください'; return; }
+    const t = now();
+    if(taps.length && t - taps[taps.length - 1] > 2.5) taps = [];
+    taps.push(t); if(taps.length > 12) taps.shift();
+    if(taps.length < 6){ $('#tapV').textContent = 'あと ' + (6 - taps.length) + ' 回'; return; }
+    const errs = taps.map(x => { const i = lb(GRID, x); const a = GRID[Math.max(0, i - 1)], b = GRID[Math.min(GRID.length - 1, i)]; return Math.abs(x - a.t) < Math.abs(x - b.t) ? x - a.t : x - b.t; }).sort((a, b) => a - b);
+    const e = errs[errs.length >> 1];
+    taps = [];
+    if(Math.abs(e) < 0.012){ $('#tapV').textContent = 'ぴったりです'; return; }
+    S.adj = Math.round((S.adj + e) * 100) / 100; store.set(adjKey(), S.adj); rebuild();
+    $('#tapV').textContent = (e > 0 ? '輪を ' : '輪を ') + Math.abs(e).toFixed(2) + '秒' + (e > 0 ? 'おそく' : 'はやく') + 'しました';
+  };
+}
 $('#volG').oninput = () => { setVol(); store.set('volG', +$('#volG').value); };
 $('#guide').onchange = e => { S.guide = e.target.checked; };
 $('#metro').onchange = e => { S.metro = e.target.value; store.set('metro', S.metro); };
@@ -2120,11 +2291,11 @@ $('#hands').onchange = e => { S.hands = e.target.checked; store.set('hands', S.h
 $('#texts').onchange = e => { S.texts = e.target.checked; store.set('texts', S.texts); $('#app').classList.toggle('texts', S.texts); };
 $('#right').onchange = e => { S.right = e.target.value; store.set('right:' + MODE, S.right); };
 $$('[data-adj]').forEach(b => b.onclick = () => {
-  S.adj = Math.round((S.adj + +b.dataset.adj) * 100) / 100; store.set('adj:' + CH.id, S.adj); rebuild();
+  S.adj = Math.round((S.adj + +b.dataset.adj) * 100) / 100; store.set(adjKey(), S.adj); rebuild();
 });
 $('#autoAdj').onclick = () => {
   const r = S.res; if(r.cnt < 8) return;
-  S.adj = Math.round((S.adj + r.sum / r.cnt) * 100) / 100; store.set('adj:' + CH.id, S.adj);
+  S.adj = Math.round((S.adj + r.sum / r.cnt) * 100) / 100; store.set(adjKey(), S.adj);
   S.res = {p: 0, g: 0, m: 0, sum: 0, cnt: 0}; rebuild(); updScore();
 };
 $('#midi').onclick = connectMidi;
@@ -2137,7 +2308,8 @@ $('#song').onchange = e => loadSong(e.target.value);
   try{ const r = await fetch('songs.json', {cache: 'no-store'}); if(r.ok){ const j = await r.json(); if(Array.isArray(j)) extra = j.filter(s => s && s.id && s.sections); } }catch(e){}
   SONGS = [...extra, built];
   const rate = store.get('rate', 1); $('#speed').value = Math.round(rate * 100); setRate(rate);
-  $('#volM').value = store.get('volM', 90); $('#volG').value = store.get('volG', 70); setVol();
+  $('#volM').value = store.get('volM2', 35); $('#volG').value = store.get('volG', 70); setVol();
+  $('#iosVol').hidden = !IOS;
   S.metro = store.get('metro', 'count'); $('#metro').value = S.metro;
   S.look = store.get('look', 1.3); $('#look').value = Math.round(S.look * 10); $('#lookV').textContent = S.look.toFixed(1) + '秒';
   S.sticks = store.get('sticks', true); $('#sticks').checked = S.sticks;
